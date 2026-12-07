@@ -1,0 +1,73 @@
+# Matadi Store
+
+Marketplace mobile-first pour les commerces de Matadi : catalogue, commande, livraison partenaire et interfaces vendeur / livreur / administration.
+
+## Démarrage local
+
+```bash
+npm install
+npm run dev
+```
+
+Node.js 20 ou plus récent est requis.
+
+Sans configuration Supabase, l’application s’ouvre en mode démonstration : catalogue Matadi, panier local, devises, commandes de démonstration et accès de prévisualisation aux quatre rôles.
+
+## Supabase
+
+1. Créez un projet Supabase et copiez `.env.example` vers `.env`.
+2. Renseignez `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (clé publique `anon`, jamais la clé `service_role`).
+3. Exécutez `supabase/schema.sql` dans le SQL Editor.
+4. En environnement de développement uniquement, exécutez `supabase/seed.sql` pour créer les comptes, boutiques et produits d’essai.
+5. Lancez `npm run dev`. Les comptes vendeur et livreur nouvellement inscrits restent en attente jusqu’à leur approbation par un administrateur.
+
+Tous les comptes du seed utilisent le mot de passe de démonstration `MatadiDemo2026!`. N’exécutez pas le seed sur un projet de production.
+
+Pour le premier administrateur d’un environnement réel, créez un utilisateur via Supabase Auth puis attribuez son rôle depuis le SQL Editor :
+
+```sql
+update public.profiles
+set role = 'admin', is_approved = true
+where id = (select id from auth.users where email = 'admin@votre-domaine.cd');
+```
+
+Les nouveaux clients peuvent commander après connexion. Les paniers de plusieurs boutiques doivent être passés en commandes séparées. La confirmation Mobile Money n’est pas automatisée : branchez les API de paiement du prestataire retenu avant d’activer les encaissements réels.
+
+## Note de dépendance
+
+React Router v6 est conservé conformément à la stack demandée. `npm audit` signale actuellement des avis de sécurité sur cette branche; la correction publiée requiert React Router v7 (changement majeur). Les navigations de l’application utilisent uniquement des destinations internes prédéfinies. Réévaluez la migration vers v7 avant la mise en production si la contrainte v6 est levée.
+
+## Logo et PWA
+
+- Placez le logo de marque dans `public/logo.png` (le logo Matadi fourni est déjà à cet emplacement).
+- Les icônes installables sont dans `public/icons/`.
+- `vite-plugin-pwa` génère le manifeste et le service worker lors du build. Le shell de l’application et les ressources visuelles visitées restent accessibles hors ligne; le catalogue public conserve un instantané local pendant sept jours.
+
+## Arborescence
+
+```text
+matadi-store/
+├── public/
+│   ├── icons/                 # Icônes PWA 192 et 512
+│   └── logo.png
+├── src/
+│   ├── components/            # Navigation et composants UI
+│   ├── context/               # Session, préférences et panier
+│   ├── data/                  # Catalogue et configuration démo
+│   ├── lib/                   # Client Supabase
+│   ├── pages/
+│   │   ├── admin/
+│   │   ├── client/
+│   │   ├── driver/
+│   │   └── vendor/
+│   ├── utils/                 # Format monétaire et affichage
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── styles.css
+├── supabase/
+│   ├── schema.sql             # Tables, fonctions, RLS, Storage et seed de référence
+│   └── seed.sql               # Comptes et données de démonstration Matadi
+├── .env.example
+├── package.json
+└── vite.config.js
+```
