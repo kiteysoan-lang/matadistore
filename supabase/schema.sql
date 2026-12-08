@@ -26,12 +26,35 @@ create table public.shops (
   zone text not null check (zone in ('A', 'B', 'C')),
   phone text not null default '',
   whatsapp text not null default '',
+  slug text not null unique,
   logo_url text,
+  banner_url text,
   ambassador_id uuid references public.profiles(id) on delete set null,
   is_premium boolean not null default false,
   is_active boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+create or replace function public.set_shop_slug()
+returns trigger language plpgsql set search_path = '' as $$
+declare
+  base_slug text;
+begin
+  if nullif(trim(new.slug), '') is null then
+    base_slug := trim(both '-' from regexp_replace(
+      translate(lower(new.name), 'àáâãäåæçèéêëìíîïñòóôõöøùúûüýÿ', 'aaaaaaaceeeeiiiinoooooouuuuyy'),
+      '[^a-z0-9]+', '-', 'g'
+    ));
+    if base_slug = '' then base_slug := 'boutique'; end if;
+    new.slug := base_slug || '-' || left(new.id::text, 8);
+  end if;
+  return new;
+end;
+$$;
+
+create trigger shops_set_slug
+before insert or update of slug on public.shops
+for each row execute function public.set_shop_slug();
 
 create table public.categories (
   id uuid primary key default gen_random_uuid(),

@@ -3,6 +3,7 @@ import { ArrowRight, LoaderCircle, MapPin, ShoppingBag, Star } from 'lucide-reac
 import { useApp } from '../context/AppContext.jsx';
 import { formatMoney } from '../utils/currency.js';
 import { demoShops } from '../data/demo.js';
+import { getShopPath } from '../utils/shops.js';
 
 export function Button({ children, variant = 'primary', className = '', ...props }) {
   const styles = variant === 'secondary'
@@ -40,7 +41,8 @@ export function ProductCard({ product, onAdd }) {
       <div className="p-3.5">
         <p className="mb-1 flex items-center gap-1 text-xs text-slate-500"><MapPin size={12} />{shop?.neighborhood || 'Matadi'}</p>
         <Link to={`/produit/${product.id}`} className="line-clamp-1 font-bold text-slate-900 hover:text-brand-700">{product.name}</Link>
-        <p className="mt-1 text-xs text-slate-500">{shop?.name || 'Boutique locale'}</p>
+        {shop ? <Link to={getShopPath(shop)} className="mt-1 block truncate text-xs text-slate-500 hover:text-brand-700">{shop.name}</Link>
+          : <p className="mt-1 text-xs text-slate-500">Boutique locale</p>}
         <div className="mt-3 flex items-center justify-between gap-2">
           <strong className="text-brand-900">{formatMoney(Number(product.price_usd), currency, settings.usd_to_cdf_rate)}</strong>
           <button onClick={() => onAdd(product)} disabled={!product.is_available || product.stock_qty < 1} aria-label={`Ajouter ${product.name} au panier`} className="rounded-xl bg-brand-50 p-2 text-brand-900 hover:bg-brand-100 disabled:opacity-40"><ShoppingBag size={17} /></button>

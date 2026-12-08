@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { ArrowDownToLine, PackagePlus, Store, TrendingUp } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { categories as demoCategories, demoProducts, demoShops } from '../../data/demo.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { Button, PageTitle, StatusPill } from '../../components/UI.jsx';
 import { formatMoney } from '../../utils/currency.js';
+import { getShopPath } from '../../utils/shops.js';
 
 function storagePathFromPublicUrl(url) {
   const marker = '/storage/v1/object/public/product-images/';
@@ -166,7 +168,7 @@ export default function VendorDashboard() {
   const gross = items.reduce((sum, item) => sum + Number(item.unit_price_usd) * item.quantity, 0);
   const commission = items.reduce((sum, item) => sum + Number(item.commission_amount_usd), 0);
   return <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-    <PageTitle eyebrow="Espace partenaire" title={data.shop.name} description={`${data.shop.neighborhood} · Gérez votre catalogue et vos commandes`} action={<Button onClick={() => { resetProductDraft(); setShowForm(!showForm); }}><PackagePlus size={16} />Ajouter un produit</Button>} />
+    <PageTitle eyebrow="Espace partenaire" title={data.shop.name} description={`${data.shop.neighborhood} · Gérez votre catalogue et vos commandes`} action={<div className="flex flex-wrap gap-2">{data.shop.is_active && <Link to={getShopPath(data.shop)} className="inline-flex items-center gap-2 border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Voir ma vitrine</Link>}<Button onClick={() => { resetProductDraft(); setShowForm(!showForm); }}><PackagePlus size={16} />Ajouter un produit</Button></div>} />
     {!demo && !profile.is_approved && <div className="mb-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Compte en attente d’approbation.</div>}
     {notice && <p role="status" className="mb-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-900">{notice}</p>}
     <div className="mb-6 grid gap-3 sm:grid-cols-3">

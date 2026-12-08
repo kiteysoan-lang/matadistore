@@ -11,7 +11,7 @@ npm run dev
 
 Node.js 20 ou plus récent est requis.
 
-Sans configuration Supabase, l’application s’ouvre en mode démonstration : catalogue Matadi, panier local, devises, commandes de démonstration et accès de prévisualisation aux quatre rôles.
+Sans configuration Supabase, l’application s’ouvre en mode démonstration : catalogue Matadi, panier local, devises, commandes de démonstration et accès de prévisualisation aux cinq rôles.
 
 ## Supabase
 
@@ -22,6 +22,8 @@ Sans configuration Supabase, l’application s’ouvre en mode démonstration : 
 5. Lancez `npm run dev`. Les comptes vendeur et livreur nouvellement inscrits restent en attente jusqu’à leur approbation par un administrateur.
 
 Pour un projet ayant déjà reçu une version précédente du schéma, appliquez dans l’ordre les migrations `supabase/migrations/20261208000000_add_ambassador_role.sql` puis `supabase/migrations/20261208000001_product_gallery_ambassadors_premium.sql`. Les deux fonctionnalités migrées ajoutent les galeries de photos, les boutiques premium et l’attribution des commissions d’ambassadeurs.
+
+Pour les projets existants, appliquez ensuite les migrations `supabase/migrations/20261208000002_homepage_carousel_banner.sql` et `supabase/migrations/20261208000003_public_shop_pages.sql` afin d’ajouter la bannière d’accueil et les URL publiques uniques des boutiques.
 
 ### Connexion Google
 
@@ -55,6 +57,7 @@ React Router v6 est conservé conformément à la stack demandée. `npm audit` s
 - `vite-plugin-pwa` génère le manifeste et le service worker lors du build. Le shell de l’application et les ressources visuelles visitées restent accessibles hors ligne; le catalogue public conserve un instantané local pendant sept jours.
 - Le bouton « Installer » de l’en-tête lance l’installation lorsque le navigateur la prend en charge; sur iPhone/iPad, il affiche les étapes d’ajout à l’écran d’accueil.
 - La recherche détaillée est disponible sur `/search`; le tableau de bord admin gère les catégories, les comptes ambassadeurs, les commissions et la mise en avant premium.
+- Chaque boutique active possède une vitrine publique partageable à son URL `/slug-de-boutique`; les nouveaux slugs sont générés automatiquement et les liens sont affichés dans les cartes produit, l’espace vendeur, l’espace livreur et l’administration.
 - Les comptes ambassadeurs sont attribués par un administrateur à partir d’un compte vendeur approuvé. Les commissions sont enregistrées par ligne de commande selon le taux individuel défini par l’admin et deviennent acquises à la livraison.
 - L’interface applique des angles droits, y compris aux cartes, champs et commandes.
 
@@ -82,7 +85,7 @@ matadi-store/
 │   ├── main.jsx
 │   └── styles.css
 ├── supabase/
-│   ├── migrations/            # Évolutions pour les projets existants
+│   ├── migrations/            # Évolutions, dont les slugs de vitrine publique
 │   ├── schema.sql             # Tables, fonctions, RLS, Storage et seed de référence
 │   └── seed.sql               # Comptes et données de démonstration Matadi
 ├── .env.example

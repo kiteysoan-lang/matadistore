@@ -1,4 +1,5 @@
 const image = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=75`;
+const slugify = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export const neighborhoods = ['Ville Basse', 'Kinkanda', 'Nzanza', 'Ville Haute', 'Soyo', 'Camp Molayi', 'Mpozo', 'Vuzi', 'Luangu'];
 export const categories = [
@@ -10,12 +11,12 @@ export const categories = [
   { id: 'home', name: 'Maison', slug: 'maison', icon: 'house', commission_rate: 0.1 }
 ];
 export const demoShops = [
-  { id: 'shop-1', name: 'Marché Maman Sifa', neighborhood: 'Kinkanda', zone: 'A', description: 'Le meilleur du marché local', is_active: true, is_premium: true, ambassador_id: 'demo-ambassador', phone: '+243810000001' },
-  { id: 'shop-2', name: 'Pharmacie du Port', neighborhood: 'Ville Basse', zone: 'A', description: 'Conseils et produits de santé', is_active: true, is_premium: true, ambassador_id: 'demo-ambassador', phone: '+243810000002' },
-  { id: 'shop-3', name: 'Style Nzanza', neighborhood: 'Nzanza', zone: 'A', description: 'Mode pour toute la famille', is_active: true, phone: '+243810000003' },
-  { id: 'shop-4', name: 'Tech Soyo', neighborhood: 'Soyo', zone: 'B', description: 'Accessoires et électronique', is_active: true, phone: '+243810000004' },
-  { id: 'shop-5', name: 'Maison Mpozo', neighborhood: 'Mpozo', zone: 'C', description: 'Les essentiels de la maison', is_active: true, phone: '+243810000005' }
-];
+  { id: 'shop-1', name: 'Marché Maman Sifa', neighborhood: 'Kinkanda', zone: 'A', description: 'Le meilleur du marché local', is_active: true, is_premium: true, ambassador_id: 'demo-ambassador', phone: '+243810000001', whatsapp: '+243810000001' },
+  { id: 'shop-2', name: 'Pharmacie du Port', neighborhood: 'Ville Basse', zone: 'A', description: 'Conseils et produits de santé', is_active: true, is_premium: true, ambassador_id: 'demo-ambassador', phone: '+243810000002', whatsapp: '+243810000002' },
+  { id: 'shop-3', name: 'Style Nzanza', neighborhood: 'Nzanza', zone: 'A', description: 'Mode pour toute la famille', is_active: true, phone: '+243810000003', whatsapp: '+243810000003' },
+  { id: 'shop-4', name: 'Tech Soyo', neighborhood: 'Soyo', zone: 'B', description: 'Accessoires et électronique', is_active: true, phone: '+243810000004', whatsapp: '+243810000004' },
+  { id: 'shop-5', name: 'Maison Mpozo', neighborhood: 'Mpozo', zone: 'C', description: 'Les essentiels de la maison', is_active: true, phone: '+243810000005', whatsapp: '+243810000005' }
+].map((shop) => ({ ...shop, slug: slugify(shop.name) }));
 export const demoProducts = [
   { id: 'p1', shop_id: 'shop-1', category_id: 'food', name: 'Riz parfumé — 5 kg', description: 'Riz parfumé de qualité, sac de 5 kg.', price_usd: 8.5, stock_qty: 22, is_available: true, image_url: image('photo-1586201375761-83865001e31c'), category: categories[0] },
   { id: 'p2', shop_id: 'shop-1', category_id: 'food', name: 'Huile de palme — 1 L', description: 'Huile de palme locale, fraîche et naturelle.', price_usd: 3.2, stock_qty: 14, is_available: true, image_url: image('photo-1474979266404-7eaacbcd87c5'), category: categories[0] },

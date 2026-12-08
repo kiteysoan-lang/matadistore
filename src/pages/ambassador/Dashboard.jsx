@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { Crown, Store, TrendingUp } from 'lucide-react';
 import { Button, PageTitle } from '../../components/UI.jsx';
 import { demoShops, neighborhoods } from '../../data/demo.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { supabase } from '../../lib/supabase.js';
 import { formatMoney } from '../../utils/currency.js';
+import { getShopPath } from '../../utils/shops.js';
 
 async function loadAmbassador(profile) {
   if (!supabase || profile.id.startsWith('demo-')) {
@@ -84,7 +86,7 @@ export default function AmbassadorDashboard() {
     <section className="bg-white p-5 shadow-card">
       <h2 className="mb-4 font-bold">Mes boutiques</h2>
       {data.shops.length === 0 ? <p className="text-sm text-slate-500">Aucune boutique ne vous est encore attribuée.</p> : <div className="divide-y">{data.shops.map((shop) => <article key={shop.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div><h3 className="font-bold">{shop.name}</h3><p className="mt-1 text-sm text-slate-500">{shop.neighborhood} · Zone {shop.zone}</p><p className="mt-1 text-xs font-semibold">{shop.is_active ? 'Active' : 'En attente d’approbation'}{shop.is_premium ? ' · Premium' : ''}</p></div>
+        <div><p className="font-bold text-brand-900">{shop.is_active ? <Link to={getShopPath(shop)} className="hover:text-brand-700">{shop.name}</Link> : shop.name}</p><p className="mt-1 text-sm text-slate-500">{shop.neighborhood} · Zone {shop.zone}</p><p className="mt-1 text-xs font-semibold">{shop.is_active ? 'Active' : 'En attente d’approbation'}{shop.is_premium ? ' · Premium' : ''}</p></div>
         {!demo && <Button type="button" variant="secondary" onClick={() => { setDraft({ id: shop.id, name: shop.name, description: shop.description || '', neighborhood: shop.neighborhood, zone: shop.zone, phone: shop.phone, whatsapp: shop.whatsapp || '' }); setEditing(true); }}>Modifier</Button>}
       </article>)}</div>}
     </section>

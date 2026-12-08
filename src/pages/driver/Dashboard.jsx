@@ -6,6 +6,8 @@ import { useApp } from '../../context/AppContext.jsx';
 import { Button, PageTitle, StatusPill } from '../../components/UI.jsx';
 import { demoShops } from '../../data/demo.js';
 import { formatPhone } from '../../utils/format.js';
+import { getShopPath } from '../../utils/shops.js';
+import { Link } from 'react-router-dom';
 
 async function loadDriver(profile) {
   if (!supabase || profile?.id?.startsWith('demo-')) {
@@ -13,7 +15,7 @@ async function loadDriver(profile) {
     return demoOrders.map((order) => ({ ...order, delivery_zone: { name: 'Zone A' }, order_items: [{ shop: demoShops[0] }] }));
   }
   const { data, error } = await supabase.from('orders')
-    .select('id,order_number,client_name,client_phone,delivery_landmark,payment_method,payment_status,status,created_at,driver_id,delivery_zone:delivery_zones(name),order_items(id,shop:shops(name,neighborhood,phone,whatsapp))')
+    .select('id,order_number,client_name,client_phone,delivery_landmark,payment_method,payment_status,status,created_at,driver_id,delivery_zone:delivery_zones(name),order_items(id,shop:shops(name,slug,neighborhood,phone,whatsapp))')
     .or(`driver_id.eq.${profile.id},and(driver_id.is.null,status.eq.preparing)`).in('status', ['preparing', 'out_for_delivery']).order('created_at');
   if (error) throw error;
   return data || [];
@@ -48,7 +50,7 @@ export default function DriverDashboard() {
       const shop = order.order_items?.[0]?.shop || demoShops[0];
       return <article key={order.id} className="rounded-2xl bg-white p-5 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-lg font-black">{order.order_number}</p><p className="text-xs text-slate-500">{order.delivery_zone?.name || 'Zone de Matadi'}</p></div><StatusPill status={order.status} /></div>
-        <div className="my-4 grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"><div><p className="text-xs font-bold uppercase text-slate-400">À récupérer</p><p className="mt-1 font-bold">{shop.name}</p><p className="text-sm text-slate-500">{shop.neighborhood}</p><ContactLinks phone={shop.phone} whatsapp={shop.whatsapp} /></div><div><p className="text-xs font-bold uppercase text-slate-400">À livrer</p><p className="mt-1 font-bold">{order.client_name}</p><p className="text-sm text-slate-500">{order.delivery_landmark}</p><ContactLinks phone={order.client_phone} whatsapp={order.client_phone} /></div></div>
+        <div className="my-4 grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"><div><p className="text-xs font-bold uppercase text-slate-400">À récupérer</p><Link to={getShopPath(shop)} className="mt-1 inline-block font-bold text-brand-900">{shop.name}</Link><p className="text-sm text-slate-500">{shop.neighborhood}</p><ContactLinks phone={shop.phone} whatsapp={shop.whatsapp} /></div><div><p className="text-xs font-bold uppercase text-slate-400">À livrer</p><p className="mt-1 font-bold">{order.client_name}</p><p className="text-sm text-slate-500">{order.delivery_landmark}</p><ContactLinks phone={order.client_phone} whatsapp={order.client_phone} /></div></div>
         {order.status === 'preparing' && !order.driver_id && <Button onClick={async () => {
           const { error: claimError } = await supabase.rpc('claim_order', { target_order_id: order.id });
           if (claimError) setMessage(claimError.message); else queryClient.invalidateQueries({ queryKey: ['driver', profile.id] });

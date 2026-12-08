@@ -15,6 +15,7 @@ const VendorDashboard = lazy(() => import('./pages/vendor/Dashboard.jsx'));
 const DriverDashboard = lazy(() => import('./pages/driver/Dashboard.jsx'));
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
 const AmbassadorDashboard = lazy(() => import('./pages/ambassador/Dashboard.jsx'));
+const StorePage = lazy(() => import('./pages/client/StorePage.jsx'));
 
 function ProtectedRoute({ role, children }) {
   const { isAuthenticated, profile, authReady } = useApp();
@@ -48,6 +49,7 @@ export default function App() {
     <Route path="/driver" element={<ProtectedRoute role="driver"><DriverDashboard /></ProtectedRoute>} />
     <Route path="/ambassador" element={<ProtectedRoute role="ambassador"><AmbassadorDashboard /></ProtectedRoute>} />
     <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
+    <Route path="/:shopSlug" element={<StorePage />} />
     <Route path="*" element={<NotFound />} />
   </Routes></Suspense><footer className="mt-10 border-t border-slate-100 bg-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:px-6"><span>© {new Date().getFullYear()} Matadi Store · Le commerce de chez vous.</span><span>Matadi, République démocratique du Congo</span></div></footer><MobileNavigation /></div>;
 }

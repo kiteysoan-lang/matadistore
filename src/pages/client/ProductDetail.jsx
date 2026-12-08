@@ -7,6 +7,7 @@ import { demoProducts } from '../../data/demo.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { Button, LoadingState } from '../../components/UI.jsx';
 import { formatMoney } from '../../utils/currency.js';
+import { getShopPath } from '../../utils/shops.js';
 
 async function getProduct(id) {
   if (!supabase) return demoProducts.find((item) => item.id === id) || null;
@@ -42,7 +43,7 @@ export default function ProductDetail() {
         <h1 className="mt-4 text-3xl font-black text-slate-900">{product.name}</h1>
         <p className="mt-3 leading-7 text-slate-600">{product.description || 'Un produit proposé par votre commerce de proximité à Matadi.'}</p>
         <p className="mt-5 text-3xl font-black text-brand-900">{formatMoney(Number(product.price_usd), currency, settings.usd_to_cdf_rate)}</p>
-        <div className="mt-4 flex items-center gap-2 text-sm text-slate-500"><MapPin size={16} />{product.shop?.name || 'Commerce partenaire'} · {product.shop?.neighborhood || 'Matadi'}</div>
+        <div className="mt-4 flex items-center gap-2 text-sm text-slate-500"><MapPin size={16} />{product.shop ? <Link to={getShopPath(product.shop)} className="font-semibold text-brand-700 hover:text-brand-900">{product.shop.name}</Link> : 'Commerce partenaire'} · {product.shop?.neighborhood || 'Matadi'}</div>
         <p className={`mt-4 text-sm font-semibold ${product.is_available && product.stock_qty > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{product.is_available && product.stock_qty > 0 ? `${product.stock_qty} en stock` : 'Rupture de stock'}</p>
         <Button onClick={() => addToCart(product)} disabled={!product.is_available || product.stock_qty < 1} className="mt-6 w-full sm:w-fit"><ShoppingBag size={17} />Ajouter au panier</Button>
       </div>
