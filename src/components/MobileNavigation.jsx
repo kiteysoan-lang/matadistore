@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext.jsx';
 
 export default function MobileNavigation() {
   const { profile, cart } = useApp();
-  const accountPath = profile?.role === 'client' ? '/commandes' : profile ? `/${profile.role}` : '/connexion';
+  const accountPath = profile?.role === 'client' ? '/mon-espace' : profile ? `/${profile.role}` : '/connexion';
   const accountLabel = profile ? 'Espace' : 'Profil';
   const links = [
     { to: '/', label: 'Accueil', icon: House, end: true },

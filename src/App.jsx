@@ -10,6 +10,7 @@ const ProductDetail = lazy(() => import('./pages/client/ProductDetail.jsx'));
 const Cart = lazy(() => import('./pages/client/Cart.jsx'));
 const Checkout = lazy(() => import('./pages/client/Checkout.jsx'));
 const Orders = lazy(() => import('./pages/client/Orders.jsx'));
+const ClientSpace = lazy(() => import('./pages/client/ClientSpace.jsx'));
 const Login = lazy(() => import('./pages/client/Login.jsx'));
 const PartnerRequest = lazy(() => import('./pages/client/PartnerRequest.jsx'));
 const VendorDashboard = lazy(() => import('./pages/vendor/Dashboard.jsx'));
@@ -45,6 +46,7 @@ export default function App() {
     <Route path="/panier" element={<Cart />} />
     <Route path="/commande" element={<Checkout />} />
     <Route path="/commandes" element={<Orders />} />
+    <Route path="/mon-espace" element={<ProtectedRoute role="client"><ClientSpace /></ProtectedRoute>} />
     <Route path="/connexion" element={<Login />} />
     <Route path="/partenariat" element={<ProtectedRoute role="client"><PartnerRequest /></ProtectedRoute>} />
     <Route path="/vendor" element={<ProtectedRoute role="vendor"><VendorDashboard /></ProtectedRoute>} />

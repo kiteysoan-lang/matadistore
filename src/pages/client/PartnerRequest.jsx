@@ -69,7 +69,7 @@ export default function PartnerRequest() {
   const hasPendingRequest = applications.some((application) => application.requested_role === requestedRole && application.status === 'pending');
 
   return <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-    <Link to="/commandes" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><ArrowLeft size={16} />Retour à mon espace</Link>
+    <Link to="/mon-espace" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><ArrowLeft size={16} />Retour à mon espace</Link>
     <PageTitle eyebrow="Rejoindre le réseau Matadi Store" title="Devenir partenaire" description="Choisissez comment contribuer au commerce local. Notre équipe examinera votre demande et vous informera de sa décision." />
 
     <section className="bg-white p-5 shadow-card sm:p-7">

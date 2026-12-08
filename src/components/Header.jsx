@@ -17,8 +17,7 @@ export default function Header() {
   const links = [
     { to: '/', label: 'Accueil' },
     { to: '/commandes', label: 'Mes commandes' },
-    ...(profile?.role === 'client' ? [{ to: '/partenariat', label: 'Devenir partenaire' }] : []),
-    ...(profile ? [{ to: profile.role === 'client' ? '/' : `/${profile.role}`, label: 'Mon espace' }] : [])
+    ...(profile ? [{ to: profile.role === 'client' ? '/mon-espace' : `/${profile.role}`, label: 'Mon espace' }] : [])
   ];
   async function logout() {
     try { await signOut(); navigate('/'); }
