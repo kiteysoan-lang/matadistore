@@ -11,18 +11,19 @@ import CategoryIcon from '../../components/CategoryIcon.jsx';
 import { getShopPath } from '../../utils/shops.js';
 
 async function loadAdmin() {
-  if (!supabase) return { shops: demoShops, drivers: [], vendors: [], ambassadors: [], categories: demoCategories, orders: [], disputes: [] };
-  const [shops, drivers, vendors, ambassadors, cats, orders, disputes] = await Promise.all([
+  if (!supabase) return { shops: demoShops, drivers: [], vendors: [], ambassadors: [], partnerApplications: [], categories: demoCategories, orders: [], disputes: [] };
+  const [shops, drivers, vendors, ambassadors, partnerApplications, cats, orders, disputes] = await Promise.all([
     supabase.from('shops').select('*, owner:profiles!shops_owner_id_fkey(full_name, phone, is_approved)').order('created_at', { ascending: false }),
     supabase.from('profiles').select('*').eq('role', 'driver').order('created_at', { ascending: false }),
     supabase.from('profiles').select('*').eq('role', 'vendor').order('created_at', { ascending: false }),
     supabase.from('profiles').select('*').eq('role', 'ambassador').order('created_at', { ascending: false }),
+    supabase.from('partner_applications').select('*, applicant:profiles!partner_applications_applicant_id_fkey(full_name, phone, neighborhood)').order('created_at', { ascending: false }),
     supabase.from('categories').select('*').order('name'),
     supabase.from('orders').select('id,order_number,client_name,client_phone,delivery_landmark,status,subtotal_usd,delivery_fee_usd,driver_id,created_at,delivery_zone:delivery_zones(platform_share_usd),order_items(quantity,unit_price_usd,commission_amount_usd)').order('created_at', { ascending: false }),
     supabase.from('order_disputes').select('id,order_id,description,status,admin_note,created_at,order:orders(order_number,client_name)').order('created_at', { ascending: false })
   ]);
-  for (const response of [shops, drivers, vendors, ambassadors, cats, orders, disputes]) if (response.error) throw response.error;
-  return { shops: shops.data || [], drivers: drivers.data || [], vendors: vendors.data || [], ambassadors: ambassadors.data || [], categories: cats.data || [], orders: orders.data || [], disputes: disputes.data || [] };
+  for (const response of [shops, drivers, vendors, ambassadors, partnerApplications, cats, orders, disputes]) if (response.error) throw response.error;
+  return { shops: shops.data || [], drivers: drivers.data || [], vendors: vendors.data || [], ambassadors: ambassadors.data || [], partnerApplications: partnerApplications.data || [], categories: cats.data || [], orders: orders.data || [], disputes: disputes.data || [] };
 }
 
 export default function AdminDashboard() {
@@ -110,6 +111,20 @@ export default function AdminDashboard() {
     const { error: updateError } = await supabase.from(table).update(table === 'shops' ? { is_active: approved } : { is_approved: approved }).eq('id', id);
     if (updateError) setNotice(updateError.message);
     else { setNotice(approved ? 'Approbation enregistrée.' : 'Suspension enregistrée.'); queryClient.invalidateQueries({ queryKey: ['admin'] }); }
+  }
+
+  async function reviewPartnerApplication(application, approved) {
+    if (demo) { setNotice('Le traitement des demandes de partenariat nécessite une connexion Supabase.'); return; }
+    const { error: reviewError } = await supabase.rpc('review_partner_application', {
+      target_application_id: application.id,
+      approve_request: approved,
+      review_note_text: ''
+    });
+    if (reviewError) setNotice(reviewError.message);
+    else {
+      setNotice(approved ? 'Demande acceptée et rôle attribué.' : 'Demande refusée.');
+      await queryClient.invalidateQueries({ queryKey: ['admin'] });
+    }
   }
 
   async function saveCommission(category, rate) {
@@ -254,6 +269,7 @@ export default function AdminDashboard() {
       </section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Tarifs de livraison par zone</h2><div className="space-y-3">{settings.delivery_zones.map((zone) => <ZoneRow key={zone.id} zone={zone} editing={zoneDraft?.id === zone.id} onEdit={() => setZoneDraft({ ...zone })} onChange={(changes) => setZoneDraft((current) => ({ ...current, ...changes }))} onSave={() => saveZone(zoneDraft)} />)}</div></section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Boutiques <span className="text-sm font-medium text-slate-400">({data.shops.length})</span></h2>{data.shops.length === 0 ? <p className="text-sm text-slate-500">Aucune boutique inscrite.</p> : <div className="space-y-3">{data.shops.map((shop) => <div key={shop.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{shop.is_active ? <Link to={getShopPath(shop)} className="hover:text-brand-700">{shop.name}</Link> : shop.name}</p><p className="text-xs text-slate-500">{shop.neighborhood} · {shop.owner?.full_name || 'Démonstration'}</p><p className="text-xs text-slate-500">{shop.ambassador_id ? `Ambassadeur : ${data.ambassadors.find((person) => person.id === shop.ambassador_id)?.full_name || 'Attribué'}` : 'Sans ambassadeur'}</p></div><div className="flex flex-wrap gap-2"><Button onClick={() => updateShopSettings(shop, { is_premium: !shop.is_premium })} variant="secondary" className="px-3 py-2 text-xs">{shop.is_premium ? 'Retirer Premium' : 'Marquer Premium'}</Button><Button onClick={() => setApproved('shops', shop.id, !shop.is_active)} variant={shop.is_active ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{shop.is_active ? 'Suspendre' : 'Approuver'}</Button></div></div>)}</div>}</section>
+      <section className="rounded-2xl bg-white p-5 shadow-card lg:col-span-2"><h2 className="mb-4 font-bold">Demandes de partenariat <span className="text-sm font-medium text-slate-400">({data.partnerApplications.filter((application) => application.status === 'pending').length} en attente)</span></h2>{data.partnerApplications.length === 0 ? <p className="text-sm text-slate-500">Aucune demande reçue.</p> : <div className="space-y-3">{data.partnerApplications.map((application) => <article key={application.id} className="flex flex-wrap items-start justify-between gap-4 border border-slate-200 p-4"><div className="min-w-0"><p className="font-bold text-slate-900">{application.applicant?.full_name || 'Client'} · {application.requested_role === 'vendor' ? 'Boutique partenaire' : 'Ambassadeur'}</p><p className="text-xs text-slate-500">{application.applicant?.phone} · {application.applicant?.neighborhood} · {new Date(application.created_at).toLocaleDateString('fr-FR')}</p>{application.message && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{application.message}</p>}{application.review_note && <p className="mt-2 text-sm text-slate-500">Note : {application.review_note}</p>}<p className="mt-2 text-xs font-bold text-slate-600">{application.status === 'pending' ? 'En attente' : application.status === 'approved' ? 'Acceptée' : 'Refusée'}</p></div>{application.status === 'pending' && <div className="flex gap-2"><Button onClick={() => reviewPartnerApplication(application, true)} className="px-3 py-2 text-xs">Accepter</Button><Button onClick={() => reviewPartnerApplication(application, false)} variant="danger" className="px-3 py-2 text-xs">Refuser</Button></div>}</article>)}</div>}</section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Comptes vendeurs</h2>{data.vendors.length === 0 ? <p className="text-sm text-slate-500">Aucune demande vendeur.</p> : <div className="space-y-3">{data.vendors.map((vendor) => <div key={vendor.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-bold">{vendor.full_name}</p><p className="text-xs text-slate-500">{vendor.phone} · {vendor.neighborhood}</p></div><div className="flex gap-2"><Button onClick={() => promoteAmbassador(vendor)} variant="secondary" className="px-3 py-2 text-xs">Promouvoir ambassadeur</Button><Button onClick={() => setApproved('profiles', vendor.id, !vendor.is_approved)} variant={vendor.is_approved ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{vendor.is_approved ? 'Suspendre' : 'Approuver'}</Button></div></div>)}</div>}</section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Ambassadeurs</h2>{data.ambassadors.length === 0 ? <p className="text-sm text-slate-500">Aucun ambassadeur enregistré. Promouvez un compte vendeur pour commencer.</p> : <div className="space-y-3">{data.ambassadors.map((ambassador) => <AmbassadorRow key={ambassador.id} ambassador={ambassador} shopCount={data.shops.filter((shop) => shop.ambassador_id === ambassador.id).length} onSave={updateAmbassadorRate} onSuspend={() => setApproved('profiles', ambassador.id, !ambassador.is_approved)} />)}</div>}</section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Livreurs</h2>{data.drivers.length === 0 ? <p className="text-sm text-slate-500">Aucun livreur inscrit.</p> : <div className="space-y-3">{data.drivers.map((driver) => <div key={driver.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-bold">{driver.full_name}</p><p className="text-xs text-slate-500">{driver.phone} · {driver.neighborhood}</p></div><Button onClick={() => setApproved('profiles', driver.id, !driver.is_approved)} variant={driver.is_approved ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{driver.is_approved ? 'Suspendre' : 'Approuver'}</Button></div>)}</div>}</section>

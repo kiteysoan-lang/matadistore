@@ -17,6 +17,20 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
+create table public.partner_applications (
+  id uuid primary key default gen_random_uuid(),
+  applicant_id uuid not null references public.profiles(id) on delete cascade,
+  requested_role public.user_role not null check (requested_role in ('vendor', 'ambassador')),
+  message text not null default '' check (char_length(message) <= 1500),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  review_note text not null default '' check (char_length(review_note) <= 1500),
+  reviewed_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+create unique index partner_applications_one_pending_per_role
+  on public.partner_applications(applicant_id, requested_role) where status = 'pending';
+
 create table public.shops (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references public.profiles(id) on delete cascade,
@@ -192,6 +206,45 @@ language sql stable security definer
 set search_path = ''
 as $$
   select role from public.profiles where id = (select auth.uid())
+$$;
+
+create or replace function public.review_partner_application(
+  target_application_id uuid,
+  approve_request boolean,
+  review_note_text text default ''
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  application_row public.partner_applications%rowtype;
+begin
+  if (select public.current_role()) is distinct from 'admin'::public.user_role then
+    raise exception 'Seul un administrateur peut traiter les demandes de partenariat';
+  end if;
+
+  select * into application_row
+  from public.partner_applications
+  where id = target_application_id and status = 'pending'
+  for update;
+  if not found then raise exception 'Cette demande n’est plus en attente'; end if;
+
+  if approve_request then
+    update public.profiles
+    set role = application_row.requested_role, is_approved = true
+    where id = application_row.applicant_id and role = 'client';
+    if not found then raise exception 'Le compte client ne peut plus être promu'; end if;
+  end if;
+
+  update public.partner_applications
+  set status = case when approve_request then 'approved' else 'rejected' end,
+      review_note = left(coalesce(review_note_text, ''), 1500),
+      reviewed_by = (select auth.uid()),
+      reviewed_at = now()
+  where id = application_row.id;
+end;
 $$;
 
 create or replace function public.owns_shop_order(target_order_id uuid)
@@ -451,9 +504,12 @@ revoke all on function public.confirm_delivery(uuid, text, boolean) from public;
 revoke all on function public.start_delivery(uuid) from public;
 revoke all on function public.get_client_order_otp(uuid) from public;
 revoke all on function public.create_order_dispute(uuid, text) from public;
+revoke all on function public.review_partner_application(uuid, boolean, text) from public;
 grant execute on function public.current_role() to anon, authenticated;
+grant execute on function public.review_partner_application(uuid, boolean, text) to authenticated;
 
 alter table public.profiles enable row level security;
+alter table public.partner_applications enable row level security;
 alter table public.shops enable row level security;
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
@@ -466,6 +522,8 @@ alter table public.order_disputes enable row level security;
 grant usage on schema public to anon, authenticated;
 grant select on public.categories, public.shops, public.products, public.delivery_zones, public.app_settings to anon, authenticated;
 grant select, update on public.profiles to authenticated;
+grant select on public.partner_applications to authenticated;
+grant insert (applicant_id, requested_role, message) on public.partner_applications to authenticated;
 grant insert, update on public.shops to authenticated;
 grant insert, update, delete on public.products to authenticated;
 grant insert, update, delete on public.categories, public.delivery_zones, public.app_settings to authenticated;
@@ -480,6 +538,17 @@ for update to authenticated using (id = (select auth.uid()) or (select public.cu
 with check (
   (id = (select auth.uid()) and role = (select public.current_role()))
   or (select public.current_role()) = 'admin'
+);
+
+create policy "Users and admins read partner applications" on public.partner_applications
+for select to authenticated using (applicant_id = (select auth.uid()) or (select public.current_role()) = 'admin');
+create policy "Clients submit partner applications" on public.partner_applications
+for insert to authenticated with check (
+  applicant_id = (select auth.uid())
+  and (select public.current_role()) = 'client'
+  and status = 'pending'
+  and reviewed_by is null
+  and reviewed_at is null
 );
 
 create policy "Active shops are public" on public.shops

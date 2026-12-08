@@ -23,7 +23,7 @@ Sans configuration Supabase, l’application s’ouvre en mode démonstration : 
 
 Pour un projet ayant déjà reçu une version précédente du schéma, appliquez dans l’ordre les migrations `supabase/migrations/20261208000000_add_ambassador_role.sql` puis `supabase/migrations/20261208000001_product_gallery_ambassadors_premium.sql`. Les deux fonctionnalités migrées ajoutent les galeries de photos, les boutiques premium et l’attribution des commissions d’ambassadeurs.
 
-Pour les projets existants, appliquez ensuite les migrations `supabase/migrations/20261208000002_homepage_carousel_banner.sql` et `supabase/migrations/20261208000003_public_shop_pages.sql` afin d’ajouter la bannière d’accueil et les URL publiques uniques des boutiques.
+Pour les projets existants, appliquez ensuite les migrations `supabase/migrations/20261208000002_homepage_carousel_banner.sql`, `supabase/migrations/20261208000003_public_shop_pages.sql` et `supabase/migrations/20261208000004_partner_applications.sql` afin d’ajouter la bannière d’accueil, les vitrines publiques et les demandes de partenariat.
 
 ### Connexion Google
 
@@ -43,6 +43,8 @@ update public.profiles
 set role = 'admin', is_approved = true
 where id = (select id from auth.users where email = 'admin@votre-domaine.cd');
 ```
+
+Les clients connectés peuvent demander à rejoindre le réseau comme boutique partenaire ou ambassadeur depuis leur espace « Mes commandes » ou le menu. L’administration peut accepter ou refuser les demandes; l’acceptation attribue le rôle et active le compte en une opération sécurisée.
 
 Les nouveaux clients peuvent commander après connexion. Les paniers de plusieurs boutiques doivent être passés en commandes séparées. La confirmation Mobile Money n’est pas automatisée : branchez les API de paiement du prestataire retenu avant d’activer les encaissements réels.
 

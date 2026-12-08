@@ -73,7 +73,7 @@ export default function Orders() {
   }, [profile, queryClient]);
   return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
     {location.state?.confirmation && <div role="status" className="mb-5 flex items-center gap-3 rounded-2xl bg-emerald-50 p-4 text-emerald-900"><CheckCircle2 /><div><p className="font-bold">Commande confirmée</p><p className="text-sm">Référence {location.state.confirmation}</p></div></div>}
-    <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.15em] text-emerald-700">Votre activité</p><h1 className="mt-1 text-2xl font-black text-slate-900">Mes commandes</h1></div>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.15em] text-emerald-700">Votre activité</p><h1 className="mt-1 text-2xl font-black text-slate-900">Mes commandes</h1></div>{profile?.role === 'client' && <Link to="/partenariat" className="text-sm font-bold text-brand-700 hover:text-brand-900">Devenir partenaire ou ambassadeur →</Link>}</div>
     {!isAuthenticated && supabase && <div className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Connectez-vous pour retrouver vos commandes.<Link className="ml-1 font-bold underline" to="/connexion">Connexion</Link></div>}
     {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">Impossible de charger vos commandes : {error.message}</p>}
     {isLoading ? <p className="py-10 text-center text-slate-500">Chargement…</p> : orders.length === 0 ? <EmptyState title="Pas encore de commande" message="Vos achats récents apparaîtront ici." /> : <div className="space-y-4">{orders.map((order) => {
