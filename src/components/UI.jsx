@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, LoaderCircle, MapPin, ShoppingBag, Star } from 'lucide-react';
+import { ArrowRight, MapPin, ShoppingBag, Star } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { formatMoney } from '../utils/currency.js';
 import { demoShops } from '../data/demo.js';
@@ -60,8 +60,95 @@ export function EmptyState({ title, message, to = '/', action = 'Explorer le cat
   </div>;
 }
 
-export function LoadingState({ label = 'Chargement…' }) {
-  return <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500"><LoaderCircle className="animate-spin" size={18} />{label}</div>;
+export function SkeletonBlock({ className = '' }) {
+  return <span aria-hidden="true" className={`block animate-pulse bg-slate-200 motion-reduce:animate-none ${className}`} />;
+}
+
+function ProductCardSkeleton() {
+  return <div className="border border-slate-100 bg-white p-3">
+    <SkeletonBlock className="aspect-[4/3] w-full" />
+    <SkeletonBlock className="mt-3 h-3 w-1/3" />
+    <SkeletonBlock className="mt-2 h-4 w-4/5" />
+    <SkeletonBlock className="mt-4 h-5 w-2/5" />
+  </div>;
+}
+
+export function ProductGridSkeleton({ count = 8 }) {
+  return <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    {Array.from({ length: count }, (_, index) => <ProductCardSkeleton key={index} />)}
+  </div>;
+}
+
+export function ListSkeleton({ count = 3 }) {
+  return <div role="status" className="space-y-3">
+    <span className="sr-only">Chargement du contenu…</span>
+    {Array.from({ length: count }, (_, index) => <div aria-hidden="true" key={index} className="border border-slate-200 bg-white p-4">
+      <div className="flex items-center justify-between gap-4">
+        <SkeletonBlock className="h-4 w-2/5" />
+        <SkeletonBlock className="h-5 w-20" />
+      </div>
+      <SkeletonBlock className="mt-3 h-3 w-3/5" />
+      <SkeletonBlock className="mt-2 h-3 w-4/5" />
+    </div>)}
+  </div>;
+}
+
+export function DashboardSkeleton({ label = 'Chargement de votre espace…' }) {
+  return <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6" role="status">
+    <span className="sr-only">{label}</span>
+    <div aria-hidden="true">
+      <SkeletonBlock className="h-3 w-36" />
+      <SkeletonBlock className="mt-3 h-8 w-64 max-w-full" />
+      <SkeletonBlock className="mt-2 h-4 w-96 max-w-full" />
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => <div key={index} className="border border-slate-100 bg-white p-4">
+          <SkeletonBlock className="h-4 w-1/2" />
+          <SkeletonBlock className="mt-4 h-7 w-2/3" />
+        </div>)}
+      </div>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        {Array.from({ length: 4 }, (_, index) => <div key={index} className="border border-slate-100 bg-white p-5">
+          <SkeletonBlock className="h-5 w-2/5" />
+          {Array.from({ length: 4 }, (_, row) => <SkeletonBlock key={row} className="mt-4 h-10 w-full" />)}
+        </div>)}
+      </div>
+    </div>
+  </main>;
+}
+
+export function PageLoadingSkeleton({ label = 'Chargement de la page…' }) {
+  return <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6" role="status">
+    <span className="sr-only">{label}</span>
+    <SkeletonBlock aria-hidden="true" className="h-8 w-64 max-w-full" />
+    <SkeletonBlock aria-hidden="true" className="mt-3 h-4 w-96 max-w-full" />
+    <div aria-hidden="true" className="mt-8 grid gap-5 md:grid-cols-2">
+      <SkeletonBlock className="h-56 w-full" />
+      <div><SkeletonBlock className="h-6 w-3/4" /><SkeletonBlock className="mt-4 h-4 w-full" /><SkeletonBlock className="mt-2 h-4 w-5/6" /><SkeletonBlock className="mt-8 h-11 w-40" /></div>
+    </div>
+  </main>;
+}
+
+export function LoadingState({ label = 'Chargement des produits…', variant = 'catalog' }) {
+  return <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6" role="status">
+    <span className="sr-only">{label}</span>
+    <div aria-hidden="true">
+      {variant === 'product' ? <>
+        <SkeletonBlock className="mb-5 h-4 w-36" />
+        <div className="grid gap-7 md:grid-cols-2">
+          <SkeletonBlock className="aspect-square w-full" />
+          <div><SkeletonBlock className="h-7 w-4/5" /><SkeletonBlock className="mt-4 h-4 w-2/5" /><SkeletonBlock className="mt-8 h-8 w-1/3" /><SkeletonBlock className="mt-5 h-20 w-full" /><SkeletonBlock className="mt-8 h-12 w-44" /></div>
+        </div>
+      </> : variant === 'store' ? <>
+        <SkeletonBlock className="h-40 w-full sm:h-56" />
+        <SkeletonBlock className="mt-6 h-7 w-64 max-w-full" />
+        <div className="mt-5"><ProductGridSkeleton count={4} /></div>
+      </> : <>
+        <SkeletonBlock className="h-8 w-64 max-w-full" />
+        <SkeletonBlock className="mt-3 h-4 w-96 max-w-full" />
+        <div className="mt-8"><ProductGridSkeleton /></div>
+      </>}
+    </div>
+  </main>;
 }
 
 export function StatusPill({ status }) {

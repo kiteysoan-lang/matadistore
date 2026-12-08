@@ -5,7 +5,7 @@ import { AlertTriangle, BadgeCheck, CircleDollarSign, PackageCheck, Truck } from
 import { supabase } from '../../lib/supabase.js';
 import { categories as demoCategories, defaultSettings, demoShops } from '../../data/demo.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { Button, PageTitle, StatusPill } from '../../components/UI.jsx';
+import { Button, DashboardSkeleton, PageTitle, StatusPill } from '../../components/UI.jsx';
 import { formatMoney } from '../../utils/currency.js';
 import CategoryIcon from '../../components/CategoryIcon.jsx';
 import { getShopPath } from '../../utils/shops.js';
@@ -233,7 +233,7 @@ export default function AdminDashboard() {
     else { setNotice('Dossier mis à jour.'); queryClient.invalidateQueries({ queryKey: ['admin'] }); }
   }
 
-  if (isLoading) return <p className="py-16 text-center text-slate-500">Chargement du tableau de bord…</p>;
+  if (isLoading) return <DashboardSkeleton label="Chargement du tableau de bord…" />;
   if (error) return <p role="alert" className="p-8 text-rose-700">Erreur administrateur : {error.message}</p>;
   const activeOrders = data.orders.filter((order) => ['pending_shop', 'preparing', 'out_for_delivery'].includes(order.status));
   const gmv = data.orders.filter((order) => order.status !== 'cancelled').reduce((sum, order) => sum + Number(order.subtotal_usd), 0);

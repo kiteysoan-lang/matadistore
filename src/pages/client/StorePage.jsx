@@ -79,7 +79,7 @@ export default function StorePage() {
     }
   }
 
-  if (isLoading) return <LoadingState label="Chargement de la boutique…" />;
+  if (isLoading) return <LoadingState label="Chargement de la boutique…" variant="store" />;
   if (error) return <main className="mx-auto max-w-3xl px-4 py-12"><p role="alert" className="bg-rose-50 p-4 text-rose-700">La boutique n’a pas pu être chargée : {error.message}</p><Link to="/" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-brand-700"><ArrowLeft size={16} />Retour à l’accueil</Link></main>;
   if (!data) return <main className="mx-auto max-w-3xl px-4 py-16 text-center"><div className="mx-auto grid h-14 w-14 place-items-center bg-slate-100 text-slate-500"><StoreIcon size={25} /></div><h1 className="mt-4 text-2xl font-black text-slate-900">Boutique introuvable</h1><p className="mt-2 text-sm text-slate-500">Cette boutique n’existe pas, n’est plus disponible ou son lien a changé.</p><Link to="/" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700"><ArrowLeft size={16} />Retour à l’accueil</Link></main>;
 

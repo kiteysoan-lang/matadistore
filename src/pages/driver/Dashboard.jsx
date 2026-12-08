@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MapPin, Phone, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { Button, PageTitle, StatusPill } from '../../components/UI.jsx';
+import { Button, DashboardSkeleton, PageTitle, StatusPill } from '../../components/UI.jsx';
 import { demoShops } from '../../data/demo.js';
 import { formatPhone } from '../../utils/format.js';
 import { getShopPath } from '../../utils/shops.js';
@@ -40,7 +40,7 @@ export default function DriverDashboard() {
     else { setMessage(`Commande ${order.order_number} livrée.`); queryClient.invalidateQueries({ queryKey: ['driver', profile.id] }); }
   }
   if (!supabase && !profile?.is_approved) return <main className="mx-auto max-w-4xl px-4 py-12"><div className="rounded-2xl bg-amber-50 p-6"><h1 className="text-xl font-bold">Espace livreur démo</h1><p className="mt-2 text-sm">La liste de courses et le code OTP sont accessibles aux livreurs approuvés dans la version connectée.</p></div></main>;
-  if (isLoading) return <p className="py-16 text-center text-slate-500">Chargement des courses…</p>;
+  if (isLoading) return <DashboardSkeleton label="Chargement des courses…" />;
   if (error) return <p role="alert" className="p-8 text-rose-700">Impossible de charger les courses : {error.message}</p>;
   return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
     <PageTitle eyebrow="Réseau de livraison" title="Mes courses" description="Récupérez les commandes et confirmez la remise au client avec son code OTP." />

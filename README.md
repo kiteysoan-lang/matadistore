@@ -59,6 +59,8 @@ React Router v6 est conservé conformément à la stack demandée. `npm audit` s
 - `vite-plugin-pwa` génère le manifeste et le service worker lors du build. Le shell de l’application et les ressources visuelles visitées restent accessibles hors ligne; le catalogue public conserve un instantané local pendant sept jours.
 - Le bouton « Installer » de l’en-tête lance l’installation lorsque le navigateur la prend en charge; sur iPhone/iPad, il affiche les étapes d’ajout à l’écran d’accueil.
 - La recherche détaillée est disponible sur `/search`; le tableau de bord admin gère les catégories, les comptes ambassadeurs, les commissions et la mise en avant premium.
+- Les écrans de chargement utilisent des skeletons adaptés aux catalogues, fiches, listes et tableaux de bord. Les pages légales sont accessibles depuis le pied de page : `/politique-confidentialite`, `/conditions-generales` et `/preferences-cookies`.
+- Le bandeau de consentement enregistre les choix facultatifs dans le stockage local du navigateur. Aucun outil d’analyse d’audience ou de publicité n’est actuellement intégré; les stockages nécessaires au fonctionnement restent actifs.
 - Chaque boutique active possède une vitrine publique partageable à son URL `/slug-de-boutique`; les nouveaux slugs sont générés automatiquement et les liens sont affichés dans les cartes produit, l’espace vendeur, l’espace livreur et l’administration.
 - Les comptes ambassadeurs sont attribués par un administrateur à partir d’un compte vendeur approuvé. Les commissions sont enregistrées par ligne de commande selon le taux individuel défini par l’admin et deviennent acquises à la livraison.
 - L’interface applique des angles droits, y compris aux cartes, champs et commandes.

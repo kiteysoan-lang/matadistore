@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, MessageCircle, PackageCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { Button, EmptyState, StatusPill } from '../../components/UI.jsx';
+import { Button, EmptyState, ListSkeleton, StatusPill } from '../../components/UI.jsx';
 import { formatMoney } from '../../utils/currency.js';
 import { orderStatusLabel } from '../../utils/format.js';
 import { getShopPath } from '../../utils/shops.js';
@@ -76,7 +76,7 @@ export default function Orders() {
     <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.15em] text-emerald-700">Votre activité</p><h1 className="mt-1 text-2xl font-black text-slate-900">Mes commandes</h1></div>
     {!isAuthenticated && supabase && <div className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Connectez-vous pour retrouver vos commandes.<Link className="ml-1 font-bold underline" to="/connexion">Connexion</Link></div>}
     {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">Impossible de charger vos commandes : {error.message}</p>}
-    {isLoading ? <p className="py-10 text-center text-slate-500">Chargement…</p> : orders.length === 0 ? <EmptyState title="Pas encore de commande" message="Vos achats récents apparaîtront ici." /> : <div className="space-y-4">{orders.map((order) => {
+    {isLoading ? <ListSkeleton count={3} /> : orders.length === 0 ? <EmptyState title="Pas encore de commande" message="Vos achats récents apparaîtront ici." /> : <div className="space-y-4">{orders.map((order) => {
       const items = order.order_items || order.items || [];
       const shops = [...new Map(items.filter((item) => item.shop).map((item) => [item.shop.id || item.shop.name, item.shop])).values()];
       const shopNames = [...new Set(items.filter((item) => !item.shop).map((item) => item.shop_name).filter(Boolean))];

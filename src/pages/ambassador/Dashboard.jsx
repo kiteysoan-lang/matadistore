@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Crown, Store, TrendingUp } from 'lucide-react';
-import { Button, PageTitle } from '../../components/UI.jsx';
+import { Button, DashboardSkeleton, PageTitle } from '../../components/UI.jsx';
 import { demoShops, neighborhoods } from '../../data/demo.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { supabase } from '../../lib/supabase.js';
@@ -58,7 +58,7 @@ export default function AmbassadorDashboard() {
     }
   }
 
-  if (isLoading) return <p className="py-16 text-center text-slate-500">Chargement de votre espace…</p>;
+  if (isLoading) return <DashboardSkeleton label="Chargement de votre espace…" />;
   if (error) return <p role="alert" className="p-8 text-rose-700">Erreur de chargement : {error.message}</p>;
   const sales = data.items.reduce((sum, item) => sum + Number(item.unit_price_usd) * Number(item.quantity), 0);
   const commissions = data.items.reduce((sum, item) => sum + Number(item.ambassador_commission_amount_usd), 0);

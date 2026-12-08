@@ -21,7 +21,7 @@ export default function ProductDetail() {
   const { data: product, isLoading, error } = useQuery({ queryKey: ['product', id], queryFn: () => getProduct(id) });
   const { currency, settings, addToCart } = useApp();
   const [activeImage, setActiveImage] = useState(0);
-  if (isLoading) return <LoadingState />;
+  if (isLoading) return <LoadingState label="Chargement du produit…" variant="product" />;
   if (error || !product) return <div className="mx-auto max-w-5xl px-4 py-12"><p className="text-rose-700">Produit introuvable ou indisponible.</p><Link className="mt-4 inline-block text-brand-700" to="/">Retour au catalogue</Link></div>;
   const images = [...new Set([...(product.image_urls || []), product.image_url].filter(Boolean))];
   const selectedImage = images[activeImage] || '/logo.png';

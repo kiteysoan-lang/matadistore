@@ -5,7 +5,7 @@ import { ArrowDownToLine, PackagePlus, Store, TrendingUp } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { categories as demoCategories, demoProducts, demoShops } from '../../data/demo.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { Button, PageTitle, StatusPill } from '../../components/UI.jsx';
+import { Button, DashboardSkeleton, PageTitle, StatusPill } from '../../components/UI.jsx';
 import { formatMoney } from '../../utils/currency.js';
 import { getShopPath } from '../../utils/shops.js';
 
@@ -159,7 +159,7 @@ export default function VendorDashboard() {
     else queryClient.invalidateQueries({ queryKey: ['vendor', profile.id] });
   }
 
-  if (isLoading) return <div className="p-10 text-center text-slate-500">Chargement de la boutique…</div>;
+  if (isLoading) return <DashboardSkeleton label="Chargement de la boutique…" />;
   if (error) return <div className="mx-auto max-w-4xl px-4 py-10 text-rose-700">Erreur de chargement : {error.message}</div>;
   if (!data.shop) return <ShopSetup profile={profile} queryClient={queryClient} />;
   if (!demo && !profile.is_approved) return <main className="mx-auto max-w-4xl px-4 py-12"><div className="rounded-2xl bg-amber-50 p-6 text-amber-950"><h1 className="text-xl font-black">Compte vendeur en attente d’approbation</h1><p className="mt-2 text-sm">L’équipe Matadi Store vérifiera votre boutique avant l’ouverture des ventes.</p></div></main>;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, Crown, Store } from 'lucide-react';
-import { Button, PageTitle } from '../../components/UI.jsx';
+import { Button, ListSkeleton, PageTitle } from '../../components/UI.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { supabase } from '../../lib/supabase.js';
 
@@ -93,7 +93,7 @@ export default function PartnerRequest() {
 
     <section className="mt-7">
       <h2 className="mb-3 text-lg font-bold text-slate-900">Mes demandes</h2>
-      {isLoading ? <p className="text-sm text-slate-500">Chargement…</p>
+      {isLoading ? <ListSkeleton count={2} />
         : error ? <p role="alert" className="border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">Impossible de charger vos demandes : {error.message}</p>
           : applications.length === 0 ? <p className="border border-slate-200 bg-white p-4 text-sm text-slate-500">Vous n’avez pas encore envoyé de demande.</p>
             : <div className="space-y-3">{applications.map((application) => <article key={application.id} className="border border-slate-200 bg-white p-4">
