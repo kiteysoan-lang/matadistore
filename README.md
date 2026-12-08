@@ -23,6 +23,15 @@ Sans configuration Supabase, l’application s’ouvre en mode démonstration : 
 
 Pour un projet ayant déjà reçu une version précédente du schéma, appliquez dans l’ordre les migrations `supabase/migrations/20261208000000_add_ambassador_role.sql` puis `supabase/migrations/20261208000001_product_gallery_ambassadors_premium.sql`. Les deux fonctionnalités migrées ajoutent les galeries de photos, les boutiques premium et l’attribution des commissions d’ambassadeurs.
 
+### Connexion Google
+
+1. Dans Supabase, ouvrez **Authentication → Providers → Google**, activez le fournisseur et renseignez le Client ID et le Client Secret OAuth Google.
+2. Dans Google Cloud Console, autorisez l’URL de rappel affichée par Supabase (format `https://<project-ref>.supabase.co/auth/v1/callback`).
+3. Dans **Authentication → URL Configuration** de Supabase, ajoutez les URL de l’application à la liste **Redirect URLs**, notamment `http://localhost:5173/` en développement et l’URL HTTPS de production.
+4. Le bouton « Continuer avec Google » apparaît sur l’écran de connexion/inscription quand Supabase est configuré. Les nouveaux comptes Google ont le rôle client par défaut; les rôles vendeur, livreur et ambassadeur restent soumis au processus d’approbation.
+
+L’image de fond initiale de la bannière principale de l’accueil est `public/images/ms-banner.jpeg`. Pour un projet Supabase existant, appliquez également `supabase/migrations/20261208000002_homepage_carousel_banner.sql`; l’administrateur pourra ensuite téléverser une bannière JPEG, PNG ou WebP depuis le tableau de bord, ou restaurer l’image initiale.
+
 Tous les comptes du seed utilisent le mot de passe de démonstration `MatadiDemo2026!`. N’exécutez pas le seed sur un projet de production.
 
 Pour le premier administrateur d’un environnement réel, créez un utilisateur via Supabase Auth puis attribuez son rôle depuis le SQL Editor :

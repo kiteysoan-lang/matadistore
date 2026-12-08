@@ -29,6 +29,7 @@ export const demoProducts = [
 
 export const defaultSettings = {
   usd_to_cdf_rate: 2850,
+  homepage_banner_url: '/images/ms-banner.jpeg',
   delivery_zones: [
     { id: 'zone-a', name: 'Zone A', neighborhoods_list: ['Ville Basse', 'Kinkanda', 'Nzanza'], fee_usd: 1.5, driver_share_usd: 1.2, platform_share_usd: 0.3 },
     { id: 'zone-b', name: 'Zone B', neighborhoods_list: ['Ville Haute', 'Soyo', 'Camp Molayi'], fee_usd: 2.5, driver_share_usd: 2, platform_share_usd: 0.5 },

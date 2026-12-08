@@ -69,6 +69,7 @@ create table public.delivery_zones (
 create table public.app_settings (
   id integer primary key default 1 check (id = 1),
   usd_to_cdf_rate numeric(12,2) not null default 2850 check (usd_to_cdf_rate > 0),
+  homepage_banner_url text,
   updated_at timestamptz not null default now()
 );
 
@@ -595,6 +596,13 @@ for delete to authenticated using (
 );
 create policy "Admins delete product images" on storage.objects
 for delete to authenticated using (bucket_id = 'product-images' and (select public.current_role()) = 'admin');
+create policy "Admins upload carousel banners" on storage.objects
+for insert to authenticated with check (
+  bucket_id = 'product-images'
+  and (select public.current_role()) = 'admin'
+  and (storage.foldername(name))[1] = 'admin'
+  and (storage.foldername(name))[2] = 'banners'
+);
 
 alter publication supabase_realtime add table public.products;
 alter publication supabase_realtime add table public.shops;

@@ -80,10 +80,14 @@ export function AppProvider({ children }) {
   useEffect(() => {
     if (!supabase) return undefined;
     let active = true;
-    supabase.from('app_settings').select('usd_to_cdf_rate').eq('id', 1).single()
+    supabase.from('app_settings').select('usd_to_cdf_rate,homepage_banner_url').eq('id', 1).single()
       .then(({ data, error }) => {
         if (error) throw error;
-        if (active && data) setSettings((current) => ({ ...current, usd_to_cdf_rate: Number(data.usd_to_cdf_rate) }));
+        if (active && data) setSettings((current) => ({
+          ...current,
+          usd_to_cdf_rate: Number(data.usd_to_cdf_rate),
+          homepage_banner_url: data.homepage_banner_url || defaultSettings.homepage_banner_url
+        }));
       })
       .catch((error) => console.error('Impossible de charger le taux de change:', error));
     supabase.from('delivery_zones').select('*').then(({ data, error }) => {
@@ -121,6 +125,18 @@ export function AppProvider({ children }) {
     return signedInProfile;
   }, [loadProfile]);
 
+  const signInWithGoogle = useCallback(async () => {
+    if (!supabase) throw new Error('Supabase n’est pas configuré.');
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+        queryParams: { prompt: 'select_account' }
+      }
+    });
+    if (error) throw error;
+  }, []);
+
   const signUp = useCallback(async ({ email, password, full_name, phone, neighborhood, requested_role }) => {
     if (!supabase) throw new Error('Supabase n’est pas configuré.');
     const { data, error } = await supabase.auth.signUp({
@@ -146,9 +162,9 @@ export function AppProvider({ children }) {
 
   const value = useMemo(() => ({
     currency, setCurrency, cart, setCart, addToCart, updateQuantity,
-    session, profile, setProfile, settings, setSettings, signIn, signUp, signOut,
+    session, profile, setProfile, settings, setSettings, signIn, signInWithGoogle, signUp, signOut,
     authReady, isSupabaseConfigured, isAuthenticated: Boolean(session || (!isSupabaseConfigured && profile))
-  }), [currency, cart, addToCart, updateQuantity, session, profile, settings, signIn, signUp, signOut, authReady]);
+  }), [currency, cart, addToCart, updateQuantity, session, profile, settings, signIn, signInWithGoogle, signUp, signOut, authReady]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

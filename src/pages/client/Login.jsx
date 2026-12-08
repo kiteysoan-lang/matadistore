@@ -14,7 +14,7 @@ const demoRoles = [
 ];
 
 export default function Login() {
-  const { signIn, signUp, setProfile, profile, isSupabaseConfigured } = useApp();
+  const { signIn, signInWithGoogle, signUp, setProfile, profile, isSupabaseConfigured } = useApp();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ email: '', password: '', full_name: '', phone: '', neighborhood: '', requested_role: 'client' });
   const [message, setMessage] = useState('');
@@ -38,6 +38,15 @@ export default function Login() {
     } catch (authError) { setError(authError.message || 'Connexion impossible.'); }
     finally { setBusy(false); }
   }
+  async function continueWithGoogle() {
+    setError(''); setMessage(''); setBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (authError) {
+      setError(authError.message || 'Connexion avec Google impossible.');
+      setBusy(false);
+    }
+  }
   function demoLogin(role) {
     const demoProfile = { id: `demo-${role}`, role, full_name: `Compte démo ${role}`, phone: '+243810000000', neighborhood: 'Kinkanda', is_approved: true, ambassador_commission_rate: 0.02 };
     setProfile(demoProfile);
@@ -48,6 +57,19 @@ export default function Login() {
     <div><p className="text-xs font-bold uppercase tracking-[.15em] text-emerald-700">Bienvenue chez vous</p><h1 className="mt-2 text-3xl font-black text-slate-900 sm:text-4xl">Le commerce de Matadi, à portée de main.</h1><p className="mt-3 max-w-lg text-slate-500">Connectez-vous pour suivre vos commandes, gérer votre boutique ou rejoindre notre réseau de livraison.</p><img src="/logo.png" alt="Logo Matadi Store" className="mt-7 hidden h-40 w-40 rounded-3xl bg-white object-contain p-2 shadow-card md:block" /></div>
     <section className="rounded-3xl bg-white p-5 shadow-card sm:p-7">
       <div className="mb-5 flex rounded-xl bg-slate-100 p-1"><button onClick={() => setMode('login')} className={`flex-1 rounded-lg py-2.5 text-sm font-bold ${mode === 'login' ? 'bg-white text-brand-900 shadow-sm' : 'text-slate-500'}`}>Connexion</button><button onClick={() => setMode('signup')} className={`flex-1 rounded-lg py-2.5 text-sm font-bold ${mode === 'signup' ? 'bg-white text-brand-900 shadow-sm' : 'text-slate-500'}`}>Créer un compte</button></div>
+      {isSupabaseConfigured && <div className="mb-5">
+        <button type="button" onClick={continueWithGoogle} disabled={busy} className="flex min-h-12 w-full items-center justify-center gap-3 border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60">
+          <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.64 5.92c4.46-4.12 7.13-10.2 7.13-17.57Z" />
+            <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.2a23.9 23.9 0 0 0 0 21.58l7.98-6.2Z" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.64-5.92c-2.12 1.42-4.83 2.25-8.26 2.25-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48Z" />
+          </svg>
+          {busy ? 'Redirection vers Google…' : 'Continuer avec Google'}
+        </button>
+        <p className="mt-2 text-center text-xs text-slate-500">Inscription rapide pour les clients. Aucun mot de passe à créer.</p>
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />ou avec votre e-mail<span className="h-px flex-1 bg-slate-200" /></div>
+      </div>}
       <form onSubmit={submit} className="space-y-3">
         {mode === 'signup' && <>
           <label className="field-label">Nom complet<input required minLength="2" value={form.full_name} onChange={(e) => patch('full_name', e.target.value)} className="field-input" placeholder="Votre nom" /></label>

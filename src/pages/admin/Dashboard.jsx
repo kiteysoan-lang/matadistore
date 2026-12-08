@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BadgeCheck, CircleDollarSign, PackageCheck, Truck } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { categories as demoCategories, defaultSettings, demoShops } from '../../data/demo.js';
@@ -30,8 +30,22 @@ export default function AdminDashboard() {
   const [notice, setNotice] = useState('');
   const [zoneDraft, setZoneDraft] = useState(null);
   const [categoryDraft, setCategoryDraft] = useState(null);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState('');
+  const [bannerSaving, setBannerSaving] = useState(false);
+  const bannerPreviewRef = useRef('');
   const [disputeNotes, setDisputeNotes] = useState({});
   const demo = !supabase;
+  useEffect(() => () => {
+    if (bannerPreviewRef.current) URL.revokeObjectURL(bannerPreviewRef.current);
+  }, []);
+
+  function selectBannerFile(file) {
+    if (bannerPreviewRef.current) URL.revokeObjectURL(bannerPreviewRef.current);
+    bannerPreviewRef.current = file ? URL.createObjectURL(file) : '';
+    setBannerFile(file);
+    setBannerPreview(bannerPreviewRef.current);
+  }
 
   async function saveSetting(rate) {
     const parsed = Number(rate);
@@ -44,6 +58,49 @@ export default function AdminDashboard() {
     const { error: updateError } = await supabase.from('app_settings').update({ usd_to_cdf_rate: parsed }).eq('id', 1);
     if (updateError) setNotice(updateError.message);
     else { setSettings((current) => ({ ...current, usd_to_cdf_rate: parsed })); setNotice('Taux de change enregistré.'); }
+  }
+
+  async function saveCarouselBanner() {
+    if (!bannerFile) { setNotice('Choisissez une image à téléverser.'); return; }
+    if (bannerFile.size > 5 * 1024 * 1024) { setNotice('L’image doit peser moins de 5 Mo.'); return; }
+    if (demo) { setNotice('La gestion de l’image de fond de l’accueil nécessite une connexion Supabase.'); return; }
+    setBannerSaving(true);
+    setNotice('');
+    const path = `admin/banners/${crypto.randomUUID()}-${bannerFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
+    try {
+      const { error: uploadError } = await supabase.storage.from('product-images').upload(path, bannerFile, { upsert: false, contentType: bannerFile.type });
+      if (uploadError) throw uploadError;
+      const imageUrl = supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      const { error: updateError } = await supabase.from('app_settings').update({ homepage_banner_url: imageUrl }).eq('id', 1);
+      if (updateError) {
+        const { error: cleanupError } = await supabase.storage.from('product-images').remove([path]);
+        if (cleanupError) throw new Error(`${updateError.message} Le fichier temporaire n’a pas pu être supprimé : ${cleanupError.message}`);
+        throw updateError;
+      }
+      setSettings((current) => ({ ...current, homepage_banner_url: imageUrl }));
+      selectBannerFile(null);
+      setNotice('L’image de fond de l’accueil a été mise à jour.');
+      await queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    } catch (saveError) {
+      setNotice(saveError.message || 'Impossible de mettre à jour l’image de fond de l’accueil.');
+    } finally {
+      setBannerSaving(false);
+    }
+  }
+
+  async function resetCarouselBanner() {
+    if (demo) {
+      setSettings((current) => ({ ...current, homepage_banner_url: defaultSettings.homepage_banner_url }));
+      selectBannerFile(null);
+      setNotice('Image du carrousel réinitialisée.');
+      return;
+    }
+    const { error: updateError } = await supabase.from('app_settings').update({ homepage_banner_url: null }).eq('id', 1);
+    if (updateError) { setNotice(updateError.message); return; }
+    setSettings((current) => ({ ...current, homepage_banner_url: defaultSettings.homepage_banner_url }));
+    selectBannerFile(null);
+    setNotice('L’image par défaut de l’accueil est rétablie.');
+    await queryClient.invalidateQueries({ queryKey: ['catalog'] });
   }
 
   async function setApproved(table, id, approved) {
@@ -178,6 +235,20 @@ export default function AdminDashboard() {
         <div className="space-y-2">{data.categories.map((category) => <div key={category.id} className="flex items-center justify-between gap-3 border-b py-2"><div className="flex min-w-0 items-center gap-2"><CategoryIcon name={category.icon} size={16} /><span className="truncate text-sm">{category.name}</span></div><div className="flex gap-3"><button type="button" onClick={() => setCategoryDraft({ ...category, commission_rate: String(category.commission_rate) })} className="text-xs font-bold text-brand-700">Modifier</button><button type="button" onClick={() => deleteCategory(category)} className="text-xs font-bold text-rose-700">Supprimer</button></div></div>)}</div>
         <Button type="button" onClick={() => setCategoryDraft({ id: null, name: '', slug: '', icon: 'shopping-bag', commission_rate: '0.1' })} className="mt-3">Ajouter une catégorie</Button>
         {categoryDraft && <CategoryEditor category={categoryDraft} onChange={(changes) => setCategoryDraft((current) => ({ ...current, ...changes }))} onSave={() => saveCategory(categoryDraft)} onCancel={() => setCategoryDraft(null)} />}
+      </section>
+      <section className="bg-white p-5 shadow-card">
+        <h2 className="font-bold">Image de fond de la page d’accueil</h2>
+        <p className="mt-1 text-sm text-slate-500">Choisissez l’image qui remplace le fond bleu de la bannière principale. Formats JPEG, PNG ou WebP, 5 Mo maximum.</p>
+        <img src={bannerPreview || settings.homepage_banner_url || defaultSettings.homepage_banner_url} alt="Aperçu de l’image de fond de l’accueil" className="mt-4 aspect-[5/1] w-full bg-slate-100 object-cover" />
+        <label className="field-label mt-4">Nouvelle image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+          const file = event.target.files?.[0] || null;
+          if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setNotice('Format non accepté. Choisissez une image JPEG, PNG ou WebP.'); return; }
+          selectBannerFile(file);
+        }} className="field-input" /></label>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button type="button" disabled={bannerSaving || !bannerFile} onClick={saveCarouselBanner}>{bannerSaving ? 'Téléversement…' : 'Enregistrer le fond'}</Button>
+          <Button type="button" variant="secondary" disabled={bannerSaving} onClick={resetCarouselBanner}>Rétablir l’image par défaut</Button>
+        </div>
       </section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Tarifs de livraison par zone</h2><div className="space-y-3">{settings.delivery_zones.map((zone) => <ZoneRow key={zone.id} zone={zone} editing={zoneDraft?.id === zone.id} onEdit={() => setZoneDraft({ ...zone })} onChange={(changes) => setZoneDraft((current) => ({ ...current, ...changes }))} onSave={() => saveZone(zoneDraft)} />)}</div></section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Boutiques <span className="text-sm font-medium text-slate-400">({data.shops.length})</span></h2>{data.shops.length === 0 ? <p className="text-sm text-slate-500">Aucune boutique inscrite.</p> : <div className="space-y-3">{data.shops.map((shop) => <div key={shop.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{shop.name}</p><p className="text-xs text-slate-500">{shop.neighborhood} · {shop.owner?.full_name || 'Démonstration'}</p><p className="text-xs text-slate-500">{shop.ambassador_id ? `Ambassadeur : ${data.ambassadors.find((person) => person.id === shop.ambassador_id)?.full_name || 'Attribué'}` : 'Sans ambassadeur'}</p></div><div className="flex flex-wrap gap-2"><Button onClick={() => updateShopSettings(shop, { is_premium: !shop.is_premium })} variant="secondary" className="px-3 py-2 text-xs">{shop.is_premium ? 'Retirer Premium' : 'Marquer Premium'}</Button><Button onClick={() => setApproved('shops', shop.id, !shop.is_active)} variant={shop.is_active ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{shop.is_active ? 'Suspendre' : 'Approuver'}</Button></div></div>)}</div>}</section>

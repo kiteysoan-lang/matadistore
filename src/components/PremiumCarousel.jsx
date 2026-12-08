@@ -9,7 +9,7 @@ export default function PremiumCarousel({ products, onAdd }) {
   function scroll(direction) {
     slider.current?.scrollBy({ left: direction * slider.current.clientWidth * 0.85, behavior: 'smooth' });
   }
-  return <section aria-label="Produits des boutiques premium" className="py-5">
+  return <section aria-label="Produits des boutiques premium" className="my-5 py-5">
     <div className="mb-4 flex items-center justify-between gap-3">
       <div><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.15em] text-amber-700"><Crown size={15} />Sélection premium</p><h2 className="mt-1 text-xl font-black text-slate-900">À la une à Matadi</h2></div>
       <div className="flex gap-2"><button type="button" onClick={() => scroll(-1)} aria-label="Produits précédents" className="border border-slate-200 bg-white p-2 text-brand-900"><ChevronLeft size={18} /></button><button type="button" onClick={() => scroll(1)} aria-label="Produits suivants" className="border border-slate-200 bg-white p-2 text-brand-900"><ChevronRight size={18} /></button></div>

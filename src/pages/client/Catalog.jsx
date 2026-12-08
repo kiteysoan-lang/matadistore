@@ -6,13 +6,14 @@ import { Button, LoadingState, ProductCard } from '../../components/UI.jsx';
 import PremiumCarousel from '../../components/PremiumCarousel.jsx';
 
 export default function Catalog() {
-  const { addToCart } = useApp();
+  const { addToCart, settings } = useApp();
   const { data, isLoading, error } = useCatalog();
   if (isLoading) return <LoadingState />;
   const products = data?.products || [];
   return <div>
-    <section className="relative overflow-hidden bg-gradient-to-br from-brand-900 via-[#164e86] to-[#1d6997] text-white">
-      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 md:grid-cols-[1.2fr_.8fr] md:py-20">
+    <section className="relative isolate overflow-hidden bg-cover bg-center text-white" style={{ backgroundImage: `url("${settings.homepage_banner_url || '/images/ms-banner.jpeg'}")` }}>
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-brand-900/65 to-brand-900/35" />
+      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 md:py-20">
         <div>
           <div className="mb-4 inline-flex items-center gap-2 bg-white/10 px-3 py-1.5 text-xs font-semibold"><span className="h-2 w-2 bg-emerald-400" />Vos commerces de proximité, en ligne</div>
           <h1 className="max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl">Matadi fait ses courses.<br /><span className="text-emerald-300">On vous livre.</span></h1>
@@ -21,7 +22,6 @@ export default function Catalog() {
             <Search size={18} /><span className="flex-1">Rechercher un produit ou une boutique…</span><span className="bg-brand-900 px-4 py-2 font-bold text-white">Rechercher</span>
           </Link>
         </div>
-        <div className="hidden justify-self-end md:block"><img src="/logo.png" alt="" className="h-64 w-64 bg-white/95 p-3 object-contain shadow-2xl" /></div>
       </div>
     </section>
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
