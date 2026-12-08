@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Store, Truck, UserRound, ShieldCheck } from 'lucide-react';
+import { Store, Truck, UserRound, ShieldCheck, Crown } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { Button } from '../../components/UI.jsx';
 import { neighborhoods } from '../../data/demo.js';
@@ -8,6 +8,7 @@ import { neighborhoods } from '../../data/demo.js';
 const demoRoles = [
   { role: 'client', title: 'Client', icon: UserRound, description: 'Commander et suivre mes achats' },
   { role: 'vendor', title: 'Boutique', icon: Store, description: 'Gérer mes produits et commandes' },
+  { role: 'ambassador', title: 'Ambassadeur', icon: Crown, description: 'Suivre mes boutiques et commissions' },
   { role: 'driver', title: 'Livreur', icon: Truck, description: 'Voir mes livraisons' },
   { role: 'admin', title: 'Admin', icon: ShieldCheck, description: 'Ouvrir le tableau de bord' }
 ];
@@ -20,7 +21,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-  if (profile) return <Navigate to={`/${profile.role}`} replace />;
+  if (profile) return <Navigate to={profile.role === 'client' ? '/' : `/${profile.role}`} replace />;
   function patch(key, value) { setForm((current) => ({ ...current, [key]: value })); }
   async function submit(event) {
     event.preventDefault(); setError(''); setMessage(''); setBusy(true);
@@ -38,7 +39,7 @@ export default function Login() {
     finally { setBusy(false); }
   }
   function demoLogin(role) {
-    const demoProfile = { id: `demo-${role}`, role, full_name: `Compte démo ${role}`, phone: '+243810000000', neighborhood: 'Kinkanda', is_approved: true };
+    const demoProfile = { id: `demo-${role}`, role, full_name: `Compte démo ${role}`, phone: '+243810000000', neighborhood: 'Kinkanda', is_approved: true, ambassador_commission_rate: 0.02 };
     setProfile(demoProfile);
     localStorage.setItem('matadi-demo-profile', JSON.stringify(demoProfile));
     navigate(role === 'client' ? '/' : `/${role}`);

@@ -1,6 +1,6 @@
 create extension if not exists pgcrypto;
 
-create type public.user_role as enum ('client', 'vendor', 'driver', 'admin');
+create type public.user_role as enum ('client', 'vendor', 'driver', 'ambassador', 'admin');
 create type public.order_status as enum ('pending_shop', 'preparing', 'out_for_delivery', 'delivered', 'cancelled');
 create type public.payment_method as enum ('cash', 'mpesa', 'orange_money', 'airtel_money', 'illicocash');
 create type public.payment_state as enum ('pending', 'paid', 'failed');
@@ -13,6 +13,7 @@ create table public.profiles (
   role public.user_role not null default 'client',
   neighborhood text,
   is_approved boolean not null default false,
+  ambassador_commission_rate numeric(5,4) not null default 0.02 check (ambassador_commission_rate between 0 and 1),
   created_at timestamptz not null default now()
 );
 
@@ -26,6 +27,8 @@ create table public.shops (
   phone text not null default '',
   whatsapp text not null default '',
   logo_url text,
+  ambassador_id uuid references public.profiles(id) on delete set null,
+  is_premium boolean not null default false,
   is_active boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -48,6 +51,7 @@ create table public.products (
   stock_qty integer not null default 0 check (stock_qty >= 0),
   is_available boolean not null default true,
   image_url text,
+  image_urls text[] not null default '{}',
   created_at timestamptz not null default now(),
   constraint product_availability_matches_stock check (stock_qty > 0 or is_available = false)
 );
@@ -95,7 +99,10 @@ create table public.order_items (
   quantity integer not null check (quantity > 0),
   unit_price_usd numeric(10,2) not null check (unit_price_usd >= 0),
   commission_rate numeric(5,4) not null check (commission_rate between 0 and 1),
-  commission_amount_usd numeric(10,2) not null check (commission_amount_usd >= 0)
+  commission_amount_usd numeric(10,2) not null check (commission_amount_usd >= 0),
+  ambassador_id uuid references public.profiles(id) on delete set null,
+  ambassador_commission_rate numeric(5,4) not null default 0 check (ambassador_commission_rate between 0 and 1),
+  ambassador_commission_amount_usd numeric(10,2) not null default 0 check (ambassador_commission_amount_usd >= 0)
 );
 
 create table public.order_disputes (
@@ -167,7 +174,8 @@ create or replace function public.owns_shop_order(target_order_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.order_items oi join public.shops s on s.id = oi.shop_id
-    where oi.order_id = target_order_id and s.owner_id = (select auth.uid())
+    where oi.order_id = target_order_id
+      and (s.owner_id = (select auth.uid()) or s.ambassador_id = (select auth.uid()))
   )
 $$;
 
@@ -235,10 +243,17 @@ begin
     select p.* into product_row from public.products p
       where p.id = (item ->> 'product_id')::uuid for update;
     insert into public.order_items (
-      order_id, product_id, shop_id, quantity, unit_price_usd, commission_rate, commission_amount_usd
+      order_id, product_id, shop_id, quantity, unit_price_usd, commission_rate, commission_amount_usd,
+      ambassador_id, ambassador_commission_rate, ambassador_commission_amount_usd
     ) select new_order.id, product_row.id, product_row.shop_id, qty, product_row.price_usd,
-      c.commission_rate, product_row.price_usd * qty * c.commission_rate
-      from public.categories c where c.id = product_row.category_id;
+      c.commission_rate, product_row.price_usd * qty * c.commission_rate,
+      s.ambassador_id,
+      case when s.ambassador_id is null then 0 else coalesce(ambassador.ambassador_commission_rate, 0) end,
+      case when s.ambassador_id is null then 0 else product_row.price_usd * qty * coalesce(ambassador.ambassador_commission_rate, 0) end
+      from public.categories c
+      join public.shops s on s.id = product_row.shop_id
+      left join public.profiles ambassador on ambassador.id = s.ambassador_id
+      where c.id = product_row.category_id;
     update public.products set stock_qty = stock_qty - qty,
       is_available = (stock_qty - qty > 0) where id = product_row.id;
   end loop;
@@ -344,6 +359,10 @@ begin
      and (select public.current_role()) <> 'admin' then
     raise exception 'Seul un administrateur peut modifier l’approbation';
   end if;
+  if new.ambassador_commission_rate is distinct from old.ambassador_commission_rate
+     and (select public.current_role()) <> 'admin' then
+    raise exception 'Seul un administrateur peut modifier le taux de commission ambassadeur';
+  end if;
   return new;
 end;
 $$;
@@ -353,7 +372,7 @@ for each row execute function public.guard_profile_privileges();
 create or replace function public.disable_vendor_shops_on_suspension()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if old.role = 'vendor' and old.is_approved and not new.is_approved then
+  if old.role in ('vendor', 'ambassador') and old.is_approved and not new.is_approved then
     update public.shops set is_active = false where owner_id = new.id and is_active;
   end if;
   return new;
@@ -370,9 +389,14 @@ begin
     raise exception 'Seul un administrateur peut approuver ou transférer une boutique';
   end if;
   if new.is_active and not exists (
-    select 1 from public.profiles where id = new.owner_id and role = 'vendor' and is_approved
+    select 1 from public.profiles where id = new.owner_id and role in ('vendor', 'ambassador') and is_approved
   ) then
-    raise exception 'Le compte vendeur doit être approuvé avant sa boutique';
+    raise exception 'Le compte vendeur ou ambassadeur doit être approuvé avant sa boutique';
+  end if;
+  if (new.ambassador_id is distinct from old.ambassador_id
+      or new.is_premium is distinct from old.is_premium)
+     and (select public.current_role()) <> 'admin' then
+    raise exception 'Seul un administrateur peut gérer les paramètres ambassadeur et premium';
   end if;
   return new;
 end;
@@ -435,14 +459,17 @@ with check (
 );
 
 create policy "Active shops are public" on public.shops
-for select to anon, authenticated using (is_active or owner_id = (select auth.uid()) or (select public.current_role()) = 'admin');
-create policy "Vendors create own shops" on public.shops
+for select to anon, authenticated using (is_active or owner_id = (select auth.uid()) or ambassador_id = (select auth.uid()) or (select public.current_role()) = 'admin');
+create policy "Vendors and ambassadors create own shops" on public.shops
 for insert to authenticated with check (
-  owner_id = (select auth.uid()) and (select public.current_role()) = 'vendor' and is_active = false
+  owner_id = (select auth.uid())
+  and (select public.current_role()) in ('vendor', 'ambassador')
+  and is_active = false
+  and (ambassador_id is null or ambassador_id = (select auth.uid()))
 );
 create policy "Owners and admins manage shops" on public.shops
-for update to authenticated using (owner_id = (select auth.uid()) or (select public.current_role()) = 'admin')
-with check (owner_id = (select auth.uid()) or (select public.current_role()) = 'admin');
+for update to authenticated using (owner_id = (select auth.uid()) or ambassador_id = (select auth.uid()) or (select public.current_role()) = 'admin')
+with check (owner_id = (select auth.uid()) or ambassador_id = (select auth.uid()) or (select public.current_role()) = 'admin');
 
 create policy "Categories are public" on public.categories for select to anon, authenticated using (true);
 create policy "Admins manage categories" on public.categories
@@ -497,7 +524,7 @@ for select to authenticated using (
   exists (select 1 from public.orders o where o.id = order_id and (
     o.client_id = (select auth.uid()) or o.driver_id = (select auth.uid())
   ))
-  or exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = (select auth.uid()))
+  or exists (select 1 from public.shops s where s.id = shop_id and (s.owner_id = (select auth.uid()) or s.ambassador_id = (select auth.uid())))
   or (select public.current_role()) = 'admin'
 );
 create policy "Clients and admins read reported disputes" on public.order_disputes
@@ -555,15 +582,21 @@ for select to anon, authenticated using (bucket_id = 'product-images');
 create policy "Vendors upload product images" on storage.objects
 for insert to authenticated with check (
   bucket_id = 'product-images'
-  and (select public.current_role()) = 'vendor'
+  and (select public.current_role()) in ('vendor', 'ambassador')
 );
 create policy "Vendors update their product images" on storage.objects
 for update to authenticated using (
   bucket_id = 'product-images' and owner_id = (select auth.uid())::text
 )
 with check (bucket_id = 'product-images' and owner_id = (select auth.uid())::text);
+create policy "Vendors delete their product images" on storage.objects
+for delete to authenticated using (
+  bucket_id = 'product-images' and owner_id = (select auth.uid())::text
+);
 create policy "Admins delete product images" on storage.objects
 for delete to authenticated using (bucket_id = 'product-images' and (select public.current_role()) = 'admin');
 
 alter publication supabase_realtime add table public.products;
+alter publication supabase_realtime add table public.shops;
+alter publication supabase_realtime add table public.categories;
 alter publication supabase_realtime add table public.orders;

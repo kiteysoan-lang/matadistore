@@ -15,7 +15,8 @@ insert into auth.users (
   ('00000000-0000-4000-8000-000000000005', null, 'authenticated', 'authenticated', 'local-vendor-2@matadistore.test', extensions.crypt('MatadiDemo2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Pharmacie du Port","phone":"+243810000002","neighborhood":"Ville Basse"}', now(), now(), false, false),
   ('00000000-0000-4000-8000-000000000006', null, 'authenticated', 'authenticated', 'local-vendor-3@matadistore.test', extensions.crypt('MatadiDemo2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Style Nzanza","phone":"+243810000003","neighborhood":"Nzanza"}', now(), now(), false, false),
   ('00000000-0000-4000-8000-000000000007', null, 'authenticated', 'authenticated', 'local-vendor-4@matadistore.test', extensions.crypt('MatadiDemo2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Tech Soyo","phone":"+243810000004","neighborhood":"Soyo"}', now(), now(), false, false),
-  ('00000000-0000-4000-8000-000000000008', null, 'authenticated', 'authenticated', 'local-vendor-5@matadistore.test', extensions.crypt('MatadiDemo2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Maison Mpozo","phone":"+243810000005","neighborhood":"Mpozo"}', now(), now(), false, false)
+  ('00000000-0000-4000-8000-000000000008', null, 'authenticated', 'authenticated', 'local-vendor-5@matadistore.test', extensions.crypt('MatadiDemo2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Maison Mpozo","phone":"+243810000005","neighborhood":"Mpozo"}', now(), now(), false, false),
+  ('00000000-0000-4000-8000-000000000009', null, 'authenticated', 'authenticated', 'local-ambassador@matadistore.test', extensions.crypt('MatadiDemo2026!', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Ambassadeur démo","phone":"+243810000009","neighborhood":"Kinkanda"}', now(), now(), false, false)
 on conflict (id) do nothing;
 
 insert into auth.identities (user_id, provider_id, identity_data, provider, created_at, updated_at)
@@ -29,6 +30,7 @@ where u.email in (
   'local-vendor-3@matadistore.test',
   'local-vendor-4@matadistore.test',
   'local-vendor-5@matadistore.test',
+  'local-ambassador@matadistore.test',
   'local-driver@matadistore.test',
   'local-client@matadistore.test'
 )
@@ -49,16 +51,19 @@ where id in (
   '00000000-0000-4000-8000-000000000007',
   '00000000-0000-4000-8000-000000000008'
 );
+update public.profiles set role = 'ambassador', is_approved = true, ambassador_commission_rate = 0.02
+where id = '00000000-0000-4000-8000-000000000009';
 
-insert into public.shops (id, owner_id, name, description, neighborhood, zone, phone, whatsapp, is_active)
+insert into public.shops (id, owner_id, name, description, neighborhood, zone, phone, whatsapp, is_active, is_premium, ambassador_id)
 values
-  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Marché Maman Sifa', 'Produits frais et essentiels du marché local.', 'Kinkanda', 'A', '+243810000001', '+243810000001', true),
-  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000005', 'Pharmacie du Port', 'Conseils et produits de santé au cœur de Matadi.', 'Ville Basse', 'A', '+243810000002', '+243810000002', true),
-  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000006', 'Style Nzanza', 'Mode et accessoires pour toute la famille.', 'Nzanza', 'A', '+243810000003', '+243810000003', true),
-  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000007', 'Tech Soyo', 'Accessoires électroniques et équipement mobile.', 'Soyo', 'B', '+243810000004', '+243810000004', true),
-  ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000008', 'Maison Mpozo', 'Les essentiels pour votre foyer.', 'Mpozo', 'C', '+243810000005', '+243810000005', true)
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Marché Maman Sifa', 'Produits frais et essentiels du marché local.', 'Kinkanda', 'A', '+243810000001', '+243810000001', true, true, '00000000-0000-4000-8000-000000000009'),
+  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000005', 'Pharmacie du Port', 'Conseils et produits de santé au cœur de Matadi.', 'Ville Basse', 'A', '+243810000002', '+243810000002', true, true, '00000000-0000-4000-8000-000000000009'),
+  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000006', 'Style Nzanza', 'Mode et accessoires pour toute la famille.', 'Nzanza', 'A', '+243810000003', '+243810000003', true, false, null),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000007', 'Tech Soyo', 'Accessoires électroniques et équipement mobile.', 'Soyo', 'B', '+243810000004', '+243810000004', true, false, null),
+  ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000008', 'Maison Mpozo', 'Les essentiels pour votre foyer.', 'Mpozo', 'C', '+243810000005', '+243810000005', true, false, null)
 on conflict (id) do update set name = excluded.name, neighborhood = excluded.neighborhood,
-  zone = excluded.zone, is_active = excluded.is_active;
+  zone = excluded.zone, is_active = excluded.is_active, is_premium = excluded.is_premium,
+  ambassador_id = excluded.ambassador_id;
 
 insert into public.products (
   id, shop_id, category_id, name, description, price_usd, stock_qty, is_available, image_url

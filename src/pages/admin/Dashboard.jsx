@@ -9,17 +9,18 @@ import { formatMoney } from '../../utils/currency.js';
 import CategoryIcon from '../../components/CategoryIcon.jsx';
 
 async function loadAdmin() {
-  if (!supabase) return { shops: demoShops, drivers: [], vendors: [], categories: demoCategories, orders: [], disputes: [] };
-  const [shops, drivers, vendors, cats, orders, disputes] = await Promise.all([
+  if (!supabase) return { shops: demoShops, drivers: [], vendors: [], ambassadors: [], categories: demoCategories, orders: [], disputes: [] };
+  const [shops, drivers, vendors, ambassadors, cats, orders, disputes] = await Promise.all([
     supabase.from('shops').select('*, owner:profiles!shops_owner_id_fkey(full_name, phone, is_approved)').order('created_at', { ascending: false }),
     supabase.from('profiles').select('*').eq('role', 'driver').order('created_at', { ascending: false }),
     supabase.from('profiles').select('*').eq('role', 'vendor').order('created_at', { ascending: false }),
+    supabase.from('profiles').select('*').eq('role', 'ambassador').order('created_at', { ascending: false }),
     supabase.from('categories').select('*').order('name'),
     supabase.from('orders').select('id,order_number,client_name,client_phone,delivery_landmark,status,subtotal_usd,delivery_fee_usd,driver_id,created_at,delivery_zone:delivery_zones(platform_share_usd),order_items(quantity,unit_price_usd,commission_amount_usd)').order('created_at', { ascending: false }),
     supabase.from('order_disputes').select('id,order_id,description,status,admin_note,created_at,order:orders(order_number,client_name)').order('created_at', { ascending: false })
   ]);
-  for (const response of [shops, drivers, vendors, cats, orders, disputes]) if (response.error) throw response.error;
-  return { shops: shops.data || [], drivers: drivers.data || [], vendors: vendors.data || [], categories: cats.data || [], orders: orders.data || [], disputes: disputes.data || [] };
+  for (const response of [shops, drivers, vendors, ambassadors, cats, orders, disputes]) if (response.error) throw response.error;
+  return { shops: shops.data || [], drivers: drivers.data || [], vendors: vendors.data || [], ambassadors: ambassadors.data || [], categories: cats.data || [], orders: orders.data || [], disputes: disputes.data || [] };
 }
 
 export default function AdminDashboard() {
@@ -28,6 +29,7 @@ export default function AdminDashboard() {
   const { data, isLoading, error } = useQuery({ queryKey: ['admin'], queryFn: loadAdmin, refetchInterval: supabase ? 20000 : false });
   const [notice, setNotice] = useState('');
   const [zoneDraft, setZoneDraft] = useState(null);
+  const [categoryDraft, setCategoryDraft] = useState(null);
   const [disputeNotes, setDisputeNotes] = useState({});
   const demo = !supabase;
 
@@ -58,6 +60,70 @@ export default function AdminDashboard() {
     const { error: updateError } = await supabase.from('categories').update({ commission_rate: parsed }).eq('id', category.id);
     if (updateError) setNotice(updateError.message);
     else { setNotice(`Commission « ${category.name} » mise à jour.`); queryClient.invalidateQueries({ queryKey: ['admin'] }); }
+  }
+
+  async function saveCategory(category) {
+    const name = category.name.trim();
+    const slug = category.slug.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const commissionRate = Number(category.commission_rate);
+    if (!name || !slug || !Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
+      setNotice('Renseignez un nom, un identifiant valide et une commission entre 0 et 100 %.');
+      return;
+    }
+    if (demo) { setNotice('La gestion des catégories nécessite Supabase.'); return; }
+    const changes = { name, slug, icon: category.icon, commission_rate: commissionRate };
+    const response = category.id
+      ? await supabase.from('categories').update(changes).eq('id', category.id)
+      : await supabase.from('categories').insert(changes);
+    if (response.error) setNotice(response.error.message);
+    else {
+      setCategoryDraft(null);
+      setNotice(`Catégorie « ${name} » enregistrée.`);
+      await queryClient.invalidateQueries({ queryKey: ['admin'] });
+      await queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    }
+  }
+
+  async function deleteCategory(category) {
+    if (demo) { setNotice('La gestion des catégories nécessite Supabase.'); return; }
+    if (!window.confirm(`Supprimer la catégorie « ${category.name} » ?`)) return;
+    const { error: deleteError } = await supabase.from('categories').delete().eq('id', category.id);
+    if (deleteError) setNotice(deleteError.message);
+    else {
+      setNotice(`Catégorie « ${category.name} » supprimée.`);
+      await queryClient.invalidateQueries({ queryKey: ['admin'] });
+      await queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    }
+  }
+
+  async function updateShopSettings(shop, changes) {
+    if (demo) { setNotice('La configuration des boutiques nécessite Supabase.'); return; }
+    const { error: updateError } = await supabase.from('shops').update(changes).eq('id', shop.id);
+    if (updateError) setNotice(updateError.message);
+    else { setNotice('Paramètres de boutique enregistrés.'); queryClient.invalidateQueries({ queryKey: ['admin'] }); queryClient.invalidateQueries({ queryKey: ['catalog'] }); }
+  }
+
+  async function updateAmbassadorRate(ambassador, rate) {
+    const parsed = Number(rate);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1) { setNotice('Le taux doit être compris entre 0 et 100 %.'); return; }
+    if (demo) { setNotice('La gestion des ambassadeurs nécessite Supabase.'); return; }
+    const { error: updateError } = await supabase.from('profiles').update({ ambassador_commission_rate: parsed }).eq('id', ambassador.id);
+    if (updateError) setNotice(updateError.message);
+    else { setNotice(`Commission de ${ambassador.full_name} enregistrée.`); queryClient.invalidateQueries({ queryKey: ['admin'] }); }
+  }
+
+  async function promoteAmbassador(vendor) {
+    if (demo) { setNotice('La gestion des ambassadeurs nécessite Supabase.'); return; }
+    if (!window.confirm(`Promouvoir ${vendor.full_name} au rôle ambassadeur ?`)) return;
+    const { error: updateError } = await supabase.from('profiles').update({ role: 'ambassador', is_approved: true }).eq('id', vendor.id);
+    if (updateError) setNotice(updateError.message);
+    else {
+      const { error: shopError } = await supabase.from('shops').update({ ambassador_id: vendor.id }).eq('owner_id', vendor.id);
+      if (shopError) setNotice(`Rôle ambassadeur attribué, mais les boutiques existantes n’ont pas pu être liées : ${shopError.message}`);
+      else setNotice(`${vendor.full_name} est maintenant ambassadeur; ses boutiques existantes lui sont liées.`);
+      await queryClient.invalidateQueries({ queryKey: ['admin'] });
+      await queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    }
   }
 
   async function saveZone(zone) {
@@ -108,10 +174,15 @@ export default function AdminDashboard() {
         <RateEditor rate={settings.usd_to_cdf_rate} onSave={saveSetting} />
         <h3 className="mb-2 mt-6 text-sm font-bold text-slate-700">Commissions par catégorie</h3>
         <div className="divide-y">{data.categories.map((cat) => <CommissionRow key={cat.id} category={cat} onSave={saveCommission} />)}</div>
+        <h3 className="mb-2 mt-6 text-sm font-bold text-slate-700">Gestion des catégories</h3>
+        <div className="space-y-2">{data.categories.map((category) => <div key={category.id} className="flex items-center justify-between gap-3 border-b py-2"><div className="flex min-w-0 items-center gap-2"><CategoryIcon name={category.icon} size={16} /><span className="truncate text-sm">{category.name}</span></div><div className="flex gap-3"><button type="button" onClick={() => setCategoryDraft({ ...category, commission_rate: String(category.commission_rate) })} className="text-xs font-bold text-brand-700">Modifier</button><button type="button" onClick={() => deleteCategory(category)} className="text-xs font-bold text-rose-700">Supprimer</button></div></div>)}</div>
+        <Button type="button" onClick={() => setCategoryDraft({ id: null, name: '', slug: '', icon: 'shopping-bag', commission_rate: '0.1' })} className="mt-3">Ajouter une catégorie</Button>
+        {categoryDraft && <CategoryEditor category={categoryDraft} onChange={(changes) => setCategoryDraft((current) => ({ ...current, ...changes }))} onSave={() => saveCategory(categoryDraft)} onCancel={() => setCategoryDraft(null)} />}
       </section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Tarifs de livraison par zone</h2><div className="space-y-3">{settings.delivery_zones.map((zone) => <ZoneRow key={zone.id} zone={zone} editing={zoneDraft?.id === zone.id} onEdit={() => setZoneDraft({ ...zone })} onChange={(changes) => setZoneDraft((current) => ({ ...current, ...changes }))} onSave={() => saveZone(zoneDraft)} />)}</div></section>
-      <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Boutiques <span className="text-sm font-medium text-slate-400">({data.shops.length})</span></h2>{data.shops.length === 0 ? <p className="text-sm text-slate-500">Aucune boutique inscrite.</p> : <div className="space-y-3">{data.shops.map((shop) => <div key={shop.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{shop.name}</p><p className="text-xs text-slate-500">{shop.neighborhood} · {shop.owner?.full_name || 'Démonstration'}</p></div><Button onClick={() => setApproved('shops', shop.id, !shop.is_active)} variant={shop.is_active ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{shop.is_active ? 'Suspendre' : 'Approuver'}</Button></div>)}</div>}</section>
-      <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Comptes vendeurs</h2>{data.vendors.length === 0 ? <p className="text-sm text-slate-500">Aucune demande vendeur.</p> : <div className="space-y-3">{data.vendors.map((vendor) => <div key={vendor.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-bold">{vendor.full_name}</p><p className="text-xs text-slate-500">{vendor.phone} · {vendor.neighborhood}</p></div><Button onClick={() => setApproved('profiles', vendor.id, !vendor.is_approved)} variant={vendor.is_approved ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{vendor.is_approved ? 'Suspendre' : 'Approuver'}</Button></div>)}</div>}</section>
+      <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Boutiques <span className="text-sm font-medium text-slate-400">({data.shops.length})</span></h2>{data.shops.length === 0 ? <p className="text-sm text-slate-500">Aucune boutique inscrite.</p> : <div className="space-y-3">{data.shops.map((shop) => <div key={shop.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{shop.name}</p><p className="text-xs text-slate-500">{shop.neighborhood} · {shop.owner?.full_name || 'Démonstration'}</p><p className="text-xs text-slate-500">{shop.ambassador_id ? `Ambassadeur : ${data.ambassadors.find((person) => person.id === shop.ambassador_id)?.full_name || 'Attribué'}` : 'Sans ambassadeur'}</p></div><div className="flex flex-wrap gap-2"><Button onClick={() => updateShopSettings(shop, { is_premium: !shop.is_premium })} variant="secondary" className="px-3 py-2 text-xs">{shop.is_premium ? 'Retirer Premium' : 'Marquer Premium'}</Button><Button onClick={() => setApproved('shops', shop.id, !shop.is_active)} variant={shop.is_active ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{shop.is_active ? 'Suspendre' : 'Approuver'}</Button></div></div>)}</div>}</section>
+      <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Comptes vendeurs</h2>{data.vendors.length === 0 ? <p className="text-sm text-slate-500">Aucune demande vendeur.</p> : <div className="space-y-3">{data.vendors.map((vendor) => <div key={vendor.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-bold">{vendor.full_name}</p><p className="text-xs text-slate-500">{vendor.phone} · {vendor.neighborhood}</p></div><div className="flex gap-2"><Button onClick={() => promoteAmbassador(vendor)} variant="secondary" className="px-3 py-2 text-xs">Promouvoir ambassadeur</Button><Button onClick={() => setApproved('profiles', vendor.id, !vendor.is_approved)} variant={vendor.is_approved ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{vendor.is_approved ? 'Suspendre' : 'Approuver'}</Button></div></div>)}</div>}</section>
+      <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Ambassadeurs</h2>{data.ambassadors.length === 0 ? <p className="text-sm text-slate-500">Aucun ambassadeur enregistré. Promouvez un compte vendeur pour commencer.</p> : <div className="space-y-3">{data.ambassadors.map((ambassador) => <AmbassadorRow key={ambassador.id} ambassador={ambassador} shopCount={data.shops.filter((shop) => shop.ambassador_id === ambassador.id).length} onSave={updateAmbassadorRate} onSuspend={() => setApproved('profiles', ambassador.id, !ambassador.is_approved)} />)}</div>}</section>
       <section className="rounded-2xl bg-white p-5 shadow-card"><h2 className="mb-4 font-bold">Livreurs</h2>{data.drivers.length === 0 ? <p className="text-sm text-slate-500">Aucun livreur inscrit.</p> : <div className="space-y-3">{data.drivers.map((driver) => <div key={driver.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-bold">{driver.full_name}</p><p className="text-xs text-slate-500">{driver.phone} · {driver.neighborhood}</p></div><Button onClick={() => setApproved('profiles', driver.id, !driver.is_approved)} variant={driver.is_approved ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{driver.is_approved ? 'Suspendre' : 'Approuver'}</Button></div>)}</div>}</section>
       <section className="rounded-2xl bg-white p-5 shadow-card lg:col-span-2"><h2 className="mb-4 font-bold">Commandes & affectations</h2>{data.orders.length === 0 ? <p className="text-sm text-slate-500">Aucune commande enregistrée.</p> : <div className="space-y-2">{data.orders.map((order) => <div key={order.id} className="grid gap-2 rounded-xl border p-3 sm:grid-cols-[1fr_auto_auto] sm:items-center"><div><p className="text-sm font-bold">{order.order_number} · {order.client_name}</p><p className="text-xs text-slate-500">{order.client_phone} · {order.delivery_landmark}</p></div><StatusPill status={order.status} />{order.status === 'preparing' && <select aria-label={`Affecter un livreur à ${order.order_number}`} value={order.driver_id || ''} onChange={(e) => assignDriver(order.id, e.target.value)} className="rounded-lg border px-3 py-2 text-xs"><option value="">Affecter un livreur</option>{data.drivers.filter((driver) => driver.is_approved).map((driver) => <option key={driver.id} value={driver.id}>{driver.full_name}</option>)}</select>}{['pending_shop', 'preparing', 'out_for_delivery'].includes(order.status) && <button onClick={async () => {
           if (demo) { setNotice('Gestion des litiges nécessite Supabase.'); return; }
@@ -133,6 +204,28 @@ function CommissionRow({ category, onSave }) {
   const [value, setValue] = useState((Number(category.commission_rate) * 100).toFixed(0));
   useEffect(() => setValue((Number(category.commission_rate) * 100).toFixed(0)), [category.commission_rate]);
   return <div className="flex items-center gap-3 py-2"><CategoryIcon name={category.icon} size={16} className="text-brand-700" /><span className="flex-1 text-sm">{category.name}</span><input aria-label={`Commission ${category.name} en pourcentage`} type="number" min="0" max="100" step="1" value={value} onChange={(e) => setValue(e.target.value)} className="w-20 rounded-lg border px-2 py-1.5 text-sm" /><span className="text-sm">%</span><button onClick={() => onSave(category, Number(value) / 100)} className="text-xs font-bold text-brand-700">Enregistrer</button></div>;
+}
+
+function CategoryEditor({ category, onChange, onSave, onCancel }) {
+  return <div className="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+    <label className="field-label">Nom<input required value={category.name} onChange={(event) => onChange({ name: event.target.value })} className="field-input" /></label>
+    <label className="field-label">Identifiant URL<input required value={category.slug} onChange={(event) => onChange({ slug: event.target.value })} className="field-input" placeholder="ex. epicerie-fine" /></label>
+    <label className="field-label">Icône Lucide<select value={category.icon} onChange={(event) => onChange({ icon: event.target.value })} className="field-input">{['apple', 'pill', 'shirt', 'sparkles', 'headphones', 'house', 'shopping-bag'].map((icon) => <option key={icon}>{icon}</option>)}</select></label>
+    <label className="field-label">Commission (%)<input type="number" min="0" max="100" step="1" value={Number(category.commission_rate) * 100} onChange={(event) => onChange({ commission_rate: String(Number(event.target.value) / 100) })} className="field-input" /></label>
+    <div className="flex gap-2 sm:col-span-2"><Button type="button" onClick={onSave}>Enregistrer</Button><Button type="button" variant="secondary" onClick={onCancel}>Annuler</Button></div>
+  </div>;
+}
+
+function AmbassadorRow({ ambassador, shopCount, onSave, onSuspend }) {
+  const [rate, setRate] = useState(String(Number(ambassador.ambassador_commission_rate) * 100));
+  useEffect(() => setRate(String(Number(ambassador.ambassador_commission_rate) * 100)), [ambassador.ambassador_commission_rate]);
+  return <div className="border border-slate-200 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><p className="text-sm font-bold">{ambassador.full_name}</p><p className="text-xs text-slate-500">{ambassador.phone} · {shopCount} boutique{shopCount === 1 ? '' : 's'} · {ambassador.is_approved ? 'Approuvé' : 'Suspendu'}</p></div>
+      <Button onClick={onSuspend} variant={ambassador.is_approved ? 'danger' : 'primary'} className="px-3 py-2 text-xs">{ambassador.is_approved ? 'Suspendre' : 'Approuver'}</Button>
+    </div>
+    <div className="mt-3 flex items-end gap-2"><label className="field-label flex-1">Commission ambassadeur (%)<input type="number" min="0" max="100" step="0.1" value={rate} onChange={(event) => setRate(event.target.value)} className="field-input" /></label><Button onClick={() => onSave(ambassador, Number(rate) / 100)} className="mb-0.5">Enregistrer</Button></div>
+  </div>;
 }
 
 function ZoneRow({ zone, editing, onEdit, onChange, onSave }) {

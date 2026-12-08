@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
+import MobileNavigation from './components/MobileNavigation.jsx';
 import { useApp } from './context/AppContext.jsx';
 
 const Catalog = lazy(() => import('./pages/client/Catalog.jsx'));
+const Search = lazy(() => import('./pages/client/Search.jsx'));
 const ProductDetail = lazy(() => import('./pages/client/ProductDetail.jsx'));
 const Cart = lazy(() => import('./pages/client/Cart.jsx'));
 const Checkout = lazy(() => import('./pages/client/Checkout.jsx'));
@@ -12,6 +14,7 @@ const Login = lazy(() => import('./pages/client/Login.jsx'));
 const VendorDashboard = lazy(() => import('./pages/vendor/Dashboard.jsx'));
 const DriverDashboard = lazy(() => import('./pages/driver/Dashboard.jsx'));
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
+const AmbassadorDashboard = lazy(() => import('./pages/ambassador/Dashboard.jsx'));
 
 function ProtectedRoute({ role, children }) {
   const { isAuthenticated, profile, authReady } = useApp();
@@ -33,8 +36,9 @@ function NotFound() {
 }
 
 export default function App() {
-  return <div className="min-h-screen"><Header /><Suspense fallback={<div className="py-20 text-center text-sm text-slate-500">Chargement…</div>}><Routes>
+  return <div className="min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"><Header /><Suspense fallback={<div className="py-20 text-center text-sm text-slate-500">Chargement…</div>}><Routes>
     <Route path="/" element={<HomeRoute />} />
+    <Route path="/search" element={<Search />} />
     <Route path="/produit/:id" element={<ProductDetail />} />
     <Route path="/panier" element={<Cart />} />
     <Route path="/commande" element={<Checkout />} />
@@ -42,7 +46,8 @@ export default function App() {
     <Route path="/connexion" element={<Login />} />
     <Route path="/vendor" element={<ProtectedRoute role="vendor"><VendorDashboard /></ProtectedRoute>} />
     <Route path="/driver" element={<ProtectedRoute role="driver"><DriverDashboard /></ProtectedRoute>} />
+    <Route path="/ambassador" element={<ProtectedRoute role="ambassador"><AmbassadorDashboard /></ProtectedRoute>} />
     <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
     <Route path="*" element={<NotFound />} />
-  </Routes></Suspense><footer className="mt-10 border-t border-slate-100 bg-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:px-6"><span>© {new Date().getFullYear()} Matadi Store · Le commerce de chez vous.</span><span>Matadi, République démocratique du Congo</span></div></footer></div>;
+  </Routes></Suspense><footer className="mt-10 border-t border-slate-100 bg-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:px-6"><span>© {new Date().getFullYear()} Matadi Store · Le commerce de chez vous.</span><span>Matadi, République démocratique du Congo</span></div></footer><MobileNavigation /></div>;
 }

@@ -21,6 +21,8 @@ Sans configuration Supabase, l’application s’ouvre en mode démonstration : 
 4. En environnement de développement uniquement, exécutez `supabase/seed.sql` pour créer les comptes, boutiques et produits d’essai.
 5. Lancez `npm run dev`. Les comptes vendeur et livreur nouvellement inscrits restent en attente jusqu’à leur approbation par un administrateur.
 
+Pour un projet ayant déjà reçu une version précédente du schéma, appliquez dans l’ordre les migrations `supabase/migrations/20261208000000_add_ambassador_role.sql` puis `supabase/migrations/20261208000001_product_gallery_ambassadors_premium.sql`. Les deux fonctionnalités migrées ajoutent les galeries de photos, les boutiques premium et l’attribution des commissions d’ambassadeurs.
+
 Tous les comptes du seed utilisent le mot de passe de démonstration `MatadiDemo2026!`. N’exécutez pas le seed sur un projet de production.
 
 Pour le premier administrateur d’un environnement réel, créez un utilisateur via Supabase Auth puis attribuez son rôle depuis le SQL Editor :
@@ -43,6 +45,9 @@ React Router v6 est conservé conformément à la stack demandée. `npm audit` s
 - Les icônes installables sont dans `public/icons/`.
 - `vite-plugin-pwa` génère le manifeste et le service worker lors du build. Le shell de l’application et les ressources visuelles visitées restent accessibles hors ligne; le catalogue public conserve un instantané local pendant sept jours.
 - Le bouton « Installer » de l’en-tête lance l’installation lorsque le navigateur la prend en charge; sur iPhone/iPad, il affiche les étapes d’ajout à l’écran d’accueil.
+- La recherche détaillée est disponible sur `/search`; le tableau de bord admin gère les catégories, les comptes ambassadeurs, les commissions et la mise en avant premium.
+- Les comptes ambassadeurs sont attribués par un administrateur à partir d’un compte vendeur approuvé. Les commissions sont enregistrées par ligne de commande selon le taux individuel défini par l’admin et deviennent acquises à la livraison.
+- L’interface applique des angles droits, y compris aux cartes, champs et commandes.
 
 ## Arborescence
 
@@ -55,9 +60,11 @@ matadi-store/
 │   ├── components/            # Navigation et composants UI
 │   ├── context/               # Session, préférences et panier
 │   ├── data/                  # Catalogue et configuration démo
+│   ├── hooks/                 # Chargement et mise en cache des données du catalogue
 │   ├── lib/                   # Client Supabase
 │   ├── pages/
 │   │   ├── admin/
+│   │   ├── ambassador/
 │   │   ├── client/
 │   │   ├── driver/
 │   │   └── vendor/
@@ -66,6 +73,7 @@ matadi-store/
 │   ├── main.jsx
 │   └── styles.css
 ├── supabase/
+│   ├── migrations/            # Évolutions pour les projets existants
 │   ├── schema.sql             # Tables, fonctions, RLS, Storage et seed de référence
 │   └── seed.sql               # Comptes et données de démonstration Matadi
 ├── .env.example

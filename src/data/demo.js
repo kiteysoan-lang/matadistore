@@ -10,8 +10,8 @@ export const categories = [
   { id: 'home', name: 'Maison', slug: 'maison', icon: 'house', commission_rate: 0.1 }
 ];
 export const demoShops = [
-  { id: 'shop-1', name: 'Marché Maman Sifa', neighborhood: 'Kinkanda', zone: 'A', description: 'Le meilleur du marché local', is_active: true, phone: '+243810000001' },
-  { id: 'shop-2', name: 'Pharmacie du Port', neighborhood: 'Ville Basse', zone: 'A', description: 'Conseils et produits de santé', is_active: true, phone: '+243810000002' },
+  { id: 'shop-1', name: 'Marché Maman Sifa', neighborhood: 'Kinkanda', zone: 'A', description: 'Le meilleur du marché local', is_active: true, is_premium: true, ambassador_id: 'demo-ambassador', phone: '+243810000001' },
+  { id: 'shop-2', name: 'Pharmacie du Port', neighborhood: 'Ville Basse', zone: 'A', description: 'Conseils et produits de santé', is_active: true, is_premium: true, ambassador_id: 'demo-ambassador', phone: '+243810000002' },
   { id: 'shop-3', name: 'Style Nzanza', neighborhood: 'Nzanza', zone: 'A', description: 'Mode pour toute la famille', is_active: true, phone: '+243810000003' },
   { id: 'shop-4', name: 'Tech Soyo', neighborhood: 'Soyo', zone: 'B', description: 'Accessoires et électronique', is_active: true, phone: '+243810000004' },
   { id: 'shop-5', name: 'Maison Mpozo', neighborhood: 'Mpozo', zone: 'C', description: 'Les essentiels de la maison', is_active: true, phone: '+243810000005' }
@@ -25,7 +25,7 @@ export const demoProducts = [
   { id: 'p6', shop_id: 'shop-5', category_id: 'home', name: 'Lampe rechargeable', description: 'Éclairage LED pratique en cas de coupure.', price_usd: 11.5, stock_qty: 0, is_available: false, image_url: image('photo-1507473885765-e6ed057f782c'), category: categories[5] },
   { id: 'p7', shop_id: 'shop-1', category_id: 'food', name: 'Bananes plantain — régime', description: 'Plantains mûrs, sélectionnés au marché.', price_usd: 4, stock_qty: 18, is_available: true, image_url: image('photo-1603833665858-e61d17a86224'), category: categories[0] },
   { id: 'p8', shop_id: 'shop-3', category_id: 'beauty', name: 'Beurre de karité', description: 'Soin nourrissant naturel pour peau et cheveux.', price_usd: 6.5, stock_qty: 11, is_available: true, image_url: image('photo-1608248543803-ba4f8c70ae0b'), category: categories[3] }
-].map((product) => ({ ...product, shop: demoShops.find((shop) => shop.id === product.shop_id) }));
+].map((product) => ({ ...product, image_urls: [product.image_url], shop: demoShops.find((shop) => shop.id === product.shop_id) }));
 
 export const defaultSettings = {
   usd_to_cdf_rate: 2850,
