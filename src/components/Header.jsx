@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Download, MapPin, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
+import { Download, MapPin, Menu, Moon, ShoppingBag, Sun, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext.jsx';
 
@@ -8,7 +8,7 @@ function isStandaloneApp() {
 }
 
 export default function Header() {
-  const { currency, setCurrency, cart, profile, signOut } = useApp();
+  const { currency, setCurrency, theme, setTheme, cart, profile, signOut } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(isStandaloneApp);
@@ -69,6 +69,22 @@ export default function Header() {
       {!mobile && <span>Installer</span>}
     </button>
   );
+  const themeButton = (mobile = false) => {
+    const DarkIcon = theme === 'dark' ? Sun : Moon;
+    return <button
+      type="button"
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      aria-label={`Activer le mode ${theme === 'dark' ? 'clair' : 'sombre'}`}
+      aria-pressed={theme === 'dark'}
+      title={`Mode ${theme === 'dark' ? 'clair' : 'sombre'}`}
+      className={mobile
+        ? 'inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-slate-700 dark:text-slate-200'
+        : 'inline-flex items-center gap-2 border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'}
+    >
+      <DarkIcon size={mobile ? 18 : 16} />
+      {mobile ? (theme === 'dark' ? 'Mode clair' : 'Mode sombre') : null}
+    </button>;
+  };
   return (
     <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6">
@@ -84,6 +100,7 @@ export default function Header() {
           <div className="flex rounded-lg bg-slate-100 p-1 text-xs font-bold">
             {['USD', 'CDF'].map((value) => <button key={value} onClick={() => setCurrency(value)} className={`rounded-md px-2.5 py-1.5 ${currency === value ? 'bg-white text-brand-900 shadow-sm' : 'text-slate-500'}`}>{value}</button>)}
           </div>
+          {themeButton()}
           {!isInstalled && installButton()}
           <Link to="/panier" className="relative rounded-xl bg-brand-50 p-2.5 text-brand-900"><ShoppingBag size={19} />{cart.length > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>}</Link>
           {profile ? <button onClick={logout} className="text-sm font-semibold text-slate-500 hover:text-rose-600">Quitter</button> : <Link to="/connexion" className="inline-flex items-center gap-2 rounded-xl bg-brand-900 px-4 py-2.5 text-sm font-bold text-white"><UserRound size={16} />Connexion</Link>}
@@ -98,6 +115,7 @@ export default function Header() {
         <div className="mb-3 flex items-center gap-2 text-xs text-slate-500"><MapPin size={14} />Matadi, RDC
           <select value={currency} onChange={(event) => setCurrency(event.target.value)} className="ml-auto rounded-lg border px-2 py-1 text-slate-700"><option>USD</option><option>CDF</option></select>
         </div>
+        <div className="mb-3">{themeButton(true)}</div>
         <nav className="grid gap-3">{links.map((link) => <Link onClick={() => setMenuOpen(false)} key={link.to} to={link.to} className="py-1 text-sm font-semibold text-slate-700">{link.label}</Link>)}
           {!isInstalled && <button type="button" onClick={installApp} className="inline-flex items-center gap-2 py-1 text-left text-sm font-semibold text-brand-900"><Download size={16} />Installer l’application</button>}
           {profile ? <button onClick={logout} className="py-1 text-left text-sm font-semibold text-rose-600">Déconnexion</button> : <Link onClick={() => setMenuOpen(false)} to="/connexion" className="py-1 text-sm font-semibold text-brand-900">Se connecter</Link>}

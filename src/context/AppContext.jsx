@@ -14,8 +14,18 @@ function readStorage(key, fallback) {
   }
 }
 
+function readTheme() {
+  try {
+    return localStorage.getItem('matadi-theme') === 'dark' ? 'dark' : 'light';
+  } catch (error) {
+    console.warn('Impossible de lire le thème enregistré :', error);
+    return 'light';
+  }
+}
+
 export function AppProvider({ children }) {
   const [currency, setCurrency] = useState(() => localStorage.getItem('matadi-currency') || 'USD');
+  const [theme, setTheme] = useState(readTheme);
   const [cart, setCart] = useState(() => readStorage('matadi-cart', []));
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(() => isSupabaseConfigured ? null : readStorage('matadi-demo-profile', null));
@@ -36,6 +46,15 @@ export function AppProvider({ children }) {
   useEffect(() => {
     localStorage.setItem('matadi-currency', currency);
   }, [currency]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem('matadi-theme', theme);
+    } catch (error) {
+      console.warn('Impossible d’enregistrer le thème :', error);
+    }
+  }, [theme]);
 
   useEffect(() => {
     localStorage.setItem('matadi-cart', JSON.stringify(cart));
@@ -161,10 +180,10 @@ export function AppProvider({ children }) {
   }, []);
 
   const value = useMemo(() => ({
-    currency, setCurrency, cart, setCart, addToCart, updateQuantity,
+    currency, setCurrency, theme, setTheme, cart, setCart, addToCart, updateQuantity,
     session, profile, setProfile, settings, setSettings, signIn, signInWithGoogle, signUp, signOut,
     authReady, isSupabaseConfigured, isAuthenticated: Boolean(session || (!isSupabaseConfigured && profile))
-  }), [currency, cart, addToCart, updateQuantity, session, profile, settings, signIn, signInWithGoogle, signUp, signOut, authReady]);
+  }), [currency, theme, cart, addToCart, updateQuantity, session, profile, settings, signIn, signInWithGoogle, signUp, signOut, authReady]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
