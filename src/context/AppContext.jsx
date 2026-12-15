@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 import { defaultSettings } from '../data/demo.js';
 
@@ -16,7 +16,8 @@ function readStorage(key, fallback) {
 
 function readTheme() {
   try {
-    return localStorage.getItem('matadi-theme') === 'dark' ? 'dark' : 'light';
+    const savedTheme = localStorage.getItem('matadi-theme');
+    return savedTheme === 'light' ? 'light' : 'dark';
   } catch (error) {
     console.warn('Impossible de lire le thème enregistré :', error);
     return 'light';
@@ -24,7 +25,7 @@ function readTheme() {
 }
 
 export function AppProvider({ children }) {
-  const [currency, setCurrency] = useState(() => localStorage.getItem('matadi-currency') || 'USD');
+  const [currency, setCurrency] = useState(() => localStorage.getItem('matadi-currency') || 'CDF');
   const [theme, setTheme] = useState(readTheme);
   const [cart, setCart] = useState(() => readStorage('matadi-cart', []));
   const [session, setSession] = useState(null);
@@ -47,7 +48,7 @@ export function AppProvider({ children }) {
     localStorage.setItem('matadi-currency', currency);
   }, [currency]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     try {
       localStorage.setItem('matadi-theme', theme);

@@ -45,6 +45,7 @@ create table public.shops (
   banner_url text,
   ambassador_id uuid references public.profiles(id) on delete set null,
   is_premium boolean not null default false,
+  accepts_online_payment boolean not null default true,
   is_active boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -305,6 +306,13 @@ begin
       into calculated_commission from public.categories c where c.id = product_row.category_id;
   end loop;
 
+  if p_payment_method <> 'cash' and not exists (
+    select 1 from public.shops
+    where id = first_shop_id and accepts_online_payment
+  ) then
+    raise exception 'Cette boutique n’accepte pas le paiement en ligne';
+  end if;
+
   insert into public.orders (
     client_id, client_name, client_phone, delivery_zone_id, delivery_landmark,
     payment_method, subtotal_usd, delivery_fee_usd, commission_total_usd
@@ -471,15 +479,39 @@ begin
     raise exception 'Le compte vendeur ou ambassadeur doit être approuvé avant sa boutique';
   end if;
   if (new.ambassador_id is distinct from old.ambassador_id
-      or new.is_premium is distinct from old.is_premium)
+      or new.is_premium is distinct from old.is_premium
+      or new.accepts_online_payment is distinct from old.accepts_online_payment)
      and (select public.current_role()) <> 'admin' then
-    raise exception 'Seul un administrateur peut gérer les paramètres ambassadeur et premium';
+    raise exception 'Seul un administrateur peut gérer les paramètres ambassadeur, premium et paiement en ligne';
   end if;
   return new;
 end;
 $$;
 create trigger shops_guard_approval before update on public.shops
 for each row execute function public.guard_shop_approval();
+
+create or replace function public.guard_order_item_online_payment()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  order_payment public.payment_method;
+begin
+  select payment_method into order_payment
+  from public.orders where id = new.order_id;
+  if order_payment is not null
+     and order_payment <> 'cash'
+     and not exists (
+       select 1 from public.shops
+       where id = new.shop_id and accepts_online_payment
+     ) then
+    raise exception 'Cette boutique n’accepte pas le paiement en ligne';
+  end if;
+  return new;
+end;
+$$;
+create trigger order_items_guard_online_payment
+before insert on public.order_items
+for each row execute function public.guard_order_item_online_payment();
+revoke all on function public.guard_order_item_online_payment() from public;
 
 create or replace function public.restore_order_stock_on_cancel()
 returns trigger language plpgsql security definer set search_path = '' as $$

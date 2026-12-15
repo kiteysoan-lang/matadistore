@@ -23,7 +23,7 @@ Sans configuration Supabase, l’application s’ouvre en mode démonstration : 
 
 Pour un projet ayant déjà reçu une version précédente du schéma, appliquez dans l’ordre les migrations `supabase/migrations/20261208000000_add_ambassador_role.sql` puis `supabase/migrations/20261208000001_product_gallery_ambassadors_premium.sql`. Les deux fonctionnalités migrées ajoutent les galeries de photos, les boutiques premium et l’attribution des commissions d’ambassadeurs.
 
-Pour les projets existants, appliquez ensuite les migrations `supabase/migrations/20261208000002_homepage_carousel_banner.sql`, `supabase/migrations/20261208000003_public_shop_pages.sql` et `supabase/migrations/20261208000004_partner_applications.sql` afin d’ajouter la bannière d’accueil, les vitrines publiques et les demandes de partenariat.
+Pour les projets existants, appliquez ensuite les migrations `supabase/migrations/20261208000002_homepage_carousel_banner.sql`, `supabase/migrations/20261208000003_public_shop_pages.sql`, `supabase/migrations/20261208000004_partner_applications.sql` et `supabase/migrations/20261215000000_shop_online_payments.sql` afin d’ajouter la bannière d’accueil, les vitrines publiques, les demandes de partenariat et la configuration du paiement par boutique.
 
 ### Connexion Google
 
@@ -59,6 +59,7 @@ React Router v6 est conservé conformément à la stack demandée. `npm audit` s
 - `vite-plugin-pwa` génère le manifeste et le service worker lors du build. Le shell de l’application et les ressources visuelles visitées restent accessibles hors ligne; le catalogue public conserve un instantané local pendant sept jours.
 - Le bouton « Installer » de l’en-tête lance l’installation lorsque le navigateur la prend en charge; sur iPhone/iPad, il affiche les étapes d’ajout à l’écran d’accueil.
 - Le mode clair/sombre est accessible depuis l’en-tête et mémorisé sur l’appareil. La galerie produit est immersive sur mobile, avec navigation par balayage et vignettes sous la photo lorsque plusieurs images sont disponibles.
+- L’administration peut activer ou désactiver les paiements Mobile Money pour chaque boutique. Les moyens en ligne sont masqués au passage de commande lorsqu’ils sont désactivés et la base de données refuse également une commande incompatible.
 - La recherche détaillée est disponible sur `/search`; le tableau de bord admin gère les catégories, les comptes ambassadeurs, les commissions et la mise en avant premium.
 - Les écrans de chargement utilisent des skeletons adaptés aux catalogues, fiches, listes et tableaux de bord. Les pages légales sont accessibles depuis le pied de page : `/politique-confidentialite`, `/conditions-generales` et `/preferences-cookies`.
 - Le bandeau de consentement enregistre les choix facultatifs dans le stockage local du navigateur. Aucun outil d’analyse d’audience ou de publicité n’est actuellement intégré; les stockages nécessaires au fonctionnement restent actifs.

@@ -94,7 +94,7 @@ export default function StorePage() {
     <header className="w-full overflow-hidden bg-white shadow-card">
       <div className="relative h-40 bg-slate-200 bg-cover bg-center sm:h-56 md:h-72" style={{ backgroundImage: `linear-gradient(90deg, rgb(15 23 42 / 72%), rgb(15 23 42 / 18%)), url("${banner}")` }}>
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-4 sm:p-7">
-          <img src={shop.logo_url || '/logo.png'} alt={`Logo ${shop.name}`} className="h-16 w-16 shrink-0 border-2 border-white bg-white object-contain p-1 sm:h-24 sm:w-24" />
+          <img src={shop.logo_url || '/logo.png'} alt={`Logo ${shop.name}`} className="h-16 w-16 shrink-0 border-2 border-white object-contain p-1 sm:h-24 sm:w-24" />
           <div className="min-w-0 pb-1 text-white">
             <h1 className="text-2xl font-black sm:text-4xl">{shop.name}</h1>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-white/90"><MapPin size={15} />{shop.neighborhood}, Matadi · Zone {shop.zone}</p>
