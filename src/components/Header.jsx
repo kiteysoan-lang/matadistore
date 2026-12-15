@@ -89,8 +89,7 @@ export default function Header() {
     <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5">
-          <img src="/logo.png" alt="Matadi Store" className="h-10 w-10 rounded-xl object-contain" />
-          <span className="text-lg font-black tracking-tight text-brand-900">Matadi<span className="text-emerald-600">Store</span></span>
+          <img src="/logo.png" alt="MatadiStore Inc." className="h-10 w-10 rounded-xl object-contain" />
         </Link>
         <div className="hidden items-center gap-7 md:flex">
           <span className="flex items-center gap-1 text-xs text-slate-500"><MapPin size={14} />Matadi, RDC</span>

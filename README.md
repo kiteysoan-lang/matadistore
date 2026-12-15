@@ -55,7 +55,7 @@ React Router v6 est conservé conformément à la stack demandée. `npm audit` s
 ## Logo et PWA
 
 - Placez le logo de marque dans `public/logo.png` (le logo Matadi fourni est déjà à cet emplacement).
-- Les icônes installables sont dans `public/icons/`.
+- Les icônes installables sont dans `public/icons/` : elles affichent « MatadiStore Inc. » sur fond sombre, sans logo.
 - `vite-plugin-pwa` génère le manifeste et le service worker lors du build. Le shell de l’application et les ressources visuelles visitées restent accessibles hors ligne; le catalogue public conserve un instantané local pendant sept jours.
 - Le bouton « Installer » de l’en-tête lance l’installation lorsque le navigateur la prend en charge; sur iPhone/iPad, il affiche les étapes d’ajout à l’écran d’accueil.
 - Le mode clair/sombre est accessible depuis l’en-tête et mémorisé sur l’appareil. La galerie produit est immersive sur mobile, avec navigation par balayage et vignettes sous la photo lorsque plusieurs images sont disponibles.
