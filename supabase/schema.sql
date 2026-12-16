@@ -164,6 +164,31 @@ create index order_items_shop_id_idx on public.order_items(shop_id);
 create index order_disputes_order_id_idx on public.order_disputes(order_id);
 create index order_disputes_status_idx on public.order_disputes(status, created_at desc);
 
+create or replace function public.get_related_products(p_product_id uuid, p_limit integer default 8)
+returns table (product_id uuid, purchases_together bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select related.product_id, count(distinct related.order_id)::bigint as purchases_together
+  from public.order_items target
+  join public.orders target_order on target_order.id = target.order_id
+  join public.order_items related on related.order_id = target.order_id
+  join public.products product on product.id = related.product_id
+  where target.product_id = p_product_id
+    and related.product_id <> p_product_id
+    and target_order.status = 'delivered'::public.order_status
+    and product.is_available
+    and product.stock_qty > 0
+  group by related.product_id
+  order by purchases_together desc, related.product_id
+  limit greatest(1, least(coalesce(p_limit, 8), 12));
+$$;
+
+revoke all on function public.get_related_products(uuid, integer) from public;
+grant execute on function public.get_related_products(uuid, integer) to anon, authenticated;
+
 create or replace function public.set_updated_at()
 returns trigger language plpgsql as $$
 begin
